@@ -5,7 +5,7 @@
 
 ## Contexto
 
-La IA de video usada sin control produce manos deformes, letras ilegibles y productos que cambian de forma (`docs/contexto-vision.md`, sección 2). Un negocio no puede publicar eso. A la vez, las respuestas del chat son datos sueltos ("fresas frescas, crema batida, S/ 65") que hay que convertir en frases de antojo, descripción y hashtags con el tono del negocio (especificación, sección 8.0).
+La IA de video usada sin control produce manos deformes, letras ilegibles y productos que cambian de forma (`docs/proyecto/contexto-vision.md`, sección 2). Un negocio no puede publicar eso. A la vez, las respuestas del chat son datos sueltos ("fresas frescas, crema batida, S/ 65") que hay que convertir en frases de antojo, descripción y hashtags con el tono del negocio (especificación, sección 8.0).
 
 Ningún modelo hace las dos cosas:
 

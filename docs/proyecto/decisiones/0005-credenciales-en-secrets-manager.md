@@ -11,7 +11,7 @@ AutoReel maneja credenciales de varios tipos:
 - **De proveedores:** la clave de Google para Gemini y Veo, el secreto de la app de Meta y las credenciales de AWS.
 - **Para cifrar datos:** la clave que cifra los tokens de Instagram.
 
-Una credencial filtrada en el repositorio o en la base de datos compromete a todos los clientes y puede generar costos de IA a nombre de AutoReel. La especificación lo prohíbe expresamente (regla 6 de la sección 0, RN-55), y la Ley 29733 de protección de datos personales obliga a proteger la información (`docs/contexto-vision.md`, sección 8).
+Una credencial filtrada en el repositorio o en la base de datos compromete a todos los clientes y puede generar costos de IA a nombre de AutoReel. La especificación lo prohíbe expresamente (regla 6 de la sección 0, RN-55), y la Ley 29733 de protección de datos personales obliga a proteger la información (`docs/proyecto/contexto-vision.md`, sección 8).
 
 ## Decisión
 
@@ -20,7 +20,7 @@ Una credencial filtrada en el repositorio o en la base de datos compromete a tod
    - El `.env` está en `.gitignore`. Solo se versiona `.env.example`, con valores de ejemplo y agrupado por fase.
    - Lo leen `docker compose` (Postgres) y el backend con el perfil `dev`, que lo importa en `application-dev.yml` con `spring.config.import: optional:file:../.env[.properties]`.
 3. **En producción** (futuro, fase 8), las credenciales vienen de **AWS Secrets Manager**, o de Parameter Store, que la sección 11.4 admite como alternativa.
-   - *Hecho en la fase 8 (2026-11-25, ADR 0027):* se usa **Secrets Manager**, no Parameter Store. `SecretosDeArranque` carga el secreto JSON `autoreel/app` (`DB_USER`, `DB_PASSWORD`, `JWT_SECRET`, `ADMIN_EMAIL` y `ADMIN_PASSWORD`) antes de arrancar Spring, y `SecretosDeAws` (perfil `aws`) lee y escribe `autoreel/gemini` y `autoreel/google-cloud`. Sin claves `AWS_*`: se usa el rol de la instancia (`docs/despliegue-aws.md`, sección 2).
+   - *Hecho en la fase 8 (2026-11-25, ADR 0027):* se usa **Secrets Manager**, no Parameter Store. `SecretosDeArranque` carga el secreto JSON `autoreel/app` (`DB_USER`, `DB_PASSWORD`, `JWT_SECRET`, `ADMIN_EMAIL` y `ADMIN_PASSWORD`) antes de arrancar Spring, y `SecretosDeAws` (perfil `aws`) lee y escribe `autoreel/gemini` y `autoreel/google-cloud`. Sin claves `AWS_*`: se usa el rol de la instancia (`docs/proyecto/despliegue-aws.md`, sección 2).
 4. **`application.yml` referencia cada variable de forma explícita** (`${DB_URL}`, `${DB_USER}`, `${DB_PASSWORD}`, `${JWT_SECRET}`, `${APP_URL}`), sin valores por defecto para los secretos. Si falta un secreto, el backend no arranca.
    - `JWT_SECRET` se valida al iniciar en `ServicioJwt`: debe estar en base64 y tener al menos 32 bytes.
    - `PropiedadesSeguridad` es `@Validated`.
@@ -39,7 +39,7 @@ Una credencial filtrada en el repositorio o en la base de datos compromete a tod
 - **Administrador inicial:** `ADMIN_EMAIL` y `ADMIN_PASSWORD`. Solo se usan si no existe ningún administrador; ver `InicializadorAdministrador`.
 - **Frontend:** `APP_URL`.
 
-- **Almacenamiento (desde la fase 2):** `AWS_REGION`, `AWS_S3_BUCKET`, `S3_ENDPOINT`, `S3_PORT`, `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY`. Las claves `AWS_*` son solo para SeaweedFS local, con valores de ejemplo; en AWS no se definen y el backend usa el rol de la instancia (ADR 0009, `docs/despliegue-aws.md`). `S3_ENDPOINT_PUBLICO` es opcional, para probar desde el celular.
+- **Almacenamiento (desde la fase 2):** `AWS_REGION`, `AWS_S3_BUCKET`, `S3_ENDPOINT`, `S3_PORT`, `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY`. Las claves `AWS_*` son solo para SeaweedFS local, con valores de ejemplo; en AWS no se definen y el backend usa el rol de la instancia (ADR 0009, `docs/proyecto/despliegue-aws.md`). `S3_ENDPOINT_PUBLICO` es opcional, para probar desde el celular.
 - **Negocio de ejemplo (desde la fase 2, solo perfil `dev`):** `DEMO_NEGOCIO_EMAIL` y `DEMO_NEGOCIO_PASSWORD`.
 
 **Variables futuras, comentadas en el archivo:**
@@ -69,5 +69,5 @@ Una credencial filtrada en el repositorio o en la base de datos compromete a tod
   - Una configuración incompleta falla al arrancar y no en mitad de una petición.
 - **Negativas:**
   - Hay que mantener `.env.example` al día en cada fase.
-  - En la fase 8 habrá que configurar Secrets Manager, los permisos de IAM y la carga de los secretos al arrancar, y documentarlo en `docs/despliegue-aws.md`. *Hecho en la fase 8 (ADR 0027).*
+  - En la fase 8 habrá que configurar Secrets Manager, los permisos de IAM y la carga de los secretos al arrancar, y documentarlo en `docs/proyecto/despliegue-aws.md`. *Hecho en la fase 8 (ADR 0027).*
   - Agregar una credencial nueva obliga a desplegar la configuración: no se puede hacer desde el panel.

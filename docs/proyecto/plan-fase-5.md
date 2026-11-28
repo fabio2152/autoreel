@@ -160,7 +160,7 @@ Decisiones del usuario (2026-11-04):
 
 ## Estado (2026-11-04)
 
-**Implementado** en la rama `fase-5-generacion`, con el diseño, el anexo y las decisiones del usuario. Casos V22 a V27 cubiertos por pruebas automatizadas, más V08 (video final) y V39; 220 pruebas en total en el backend (10 de integración en `GeneracionIntegracionTest`, con el `VeoGeneradorDeClips` real contra `ServidorVeoSimulado` y un componedor de prueba; `FfmpegComponedorTest` con FFmpeg real para V23; `VeoGeneradorDeClipsTest`). Detalle de lo entregado en `docs/plan-de-desarrollo.md`, sección 7.
+**Implementado** en la rama `fase-5-generacion`, con el diseño, el anexo y las decisiones del usuario. Casos V22 a V27 cubiertos por pruebas automatizadas, más V08 (video final) y V39; 220 pruebas en total en el backend (10 de integración en `GeneracionIntegracionTest`, con el `VeoGeneradorDeClips` real contra `ServidorVeoSimulado` y un componedor de prueba; `FfmpegComponedorTest` con FFmpeg real para V23; `VeoGeneradorDeClipsTest`). Detalle de lo entregado en `docs/proyecto/plan-de-desarrollo.md`, sección 7.
 
 Lo que se construyó:
 - `ia`: puerto `GeneradorDeClips`, `VeoGeneradorDeClips` (adaptador `VEO`, `predictLongRunning` y `fetchPredictOperation`), `TokenDeGoogle` (JWT RS256 firmado con Nimbus), `FabricaDeProveedores.generadorDeClips` y `videoDisponible`, `SecretosDeConfiguracion` con secretos en archivo (`VEO_CREDENCIAL_ARCHIVO`).

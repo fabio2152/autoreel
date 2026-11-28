@@ -7,7 +7,7 @@
 
 El backend abarca dominios muy distintos: autenticación, administración de negocios, facturación (planes, suscripciones y pagos), modelos de IA, paquetes de nicho, catálogo, chat, generación de video, publicación en Instagram, almacenamiento y costos (especificación, sección 12.2). El proyecto lo desarrolla una sola persona (Fabio Malpartida) y el MVP debe poder desplegarse de forma simple en AWS.
 
-Al mismo tiempo, AutoReel debe poder cambiar de proveedor externo (IA, almacenamiento, Instagram, composición de video) sin tocar el resto del sistema (principio 6 de `docs/contexto-vision.md` y regla 3 de la sección 0).
+Al mismo tiempo, AutoReel debe poder cambiar de proveedor externo (IA, almacenamiento, Instagram, composición de video) sin tocar el resto del sistema (principio 6 de `docs/proyecto/contexto-vision.md` y regla 3 de la sección 0).
 
 ## Decisión
 

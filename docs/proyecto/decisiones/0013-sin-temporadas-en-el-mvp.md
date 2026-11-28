@@ -13,7 +13,7 @@ La especificación usa las temporadas y fechas especiales de Perú (sección 7.7
 
 Además, **RF-31** (prioridad S) pide un calendario de fechas especiales con recordatorios ("Faltan 10 días para el Día de la Madre").
 
-La fase 2 dejó lista la base: `temporadas.json` con las 9 temporadas de la sección 7.2, el record `Temporada` con sus reglas de fecha, los cálculos `PaqueteNicho.temporadasVigentes(hoy)` y `fechasEspecialesProximas(hoy)` (15 días, `DIAS_FECHA_PROXIMA`) y las etiquetas de temporada de cada producto (`producto.temporadas`). El primer diseño de la fase 3 (`docs/plan-fase-3.md`, secciones 1 y 5) agregaba al chat un tipo de paso `FECHA_ESPECIAL`, un paso `fechaEspecial` que solo aparecía si se elegía ese tipo de video, el orden del carrusel por temporada y el saludo de temporada.
+La fase 2 dejó lista la base: `temporadas.json` con las 9 temporadas de la sección 7.2, el record `Temporada` con sus reglas de fecha, los cálculos `PaqueteNicho.temporadasVigentes(hoy)` y `fechasEspecialesProximas(hoy)` (15 días, `DIAS_FECHA_PROXIMA`) y las etiquetas de temporada de cada producto (`producto.temporadas`). El primer diseño de la fase 3 (`docs/proyecto/plan-fase-3.md`, secciones 1 y 5) agregaba al chat un tipo de paso `FECHA_ESPECIAL`, un paso `fechaEspecial` que solo aparecía si se elegía ese tipo de video, el orden del carrusel por temporada y el saludo de temporada.
 
 Al revisar ese diseño, el usuario (dueño del producto) decidió que **las fechas especiales y las temporadas no son prioridad para el MVP**: el valor del MVP está en convertir las fotos en un Reel bueno, y las fechas agregan pasos condicionales, un tipo de paso con opciones calculadas, un mensaje más y una variante del guion de la fase 4.
 
@@ -60,5 +60,5 @@ Nada de esto exige migraciones: las temporadas de los productos ya se guardan.
 - **Negativas y riesgos:**
   - **Desvío de la especificación:** la sección 7.3 y V13 no se cumplen en el MVP. La especificación y el plan de desarrollo deben decir que V13 queda fuera.
   - En el catálogo, la temporada se pide pero hoy no cambia nada en el video. **El formulario del producto (`PaginaProducto.tsx`) todavía muestra la ayuda "En su temporada, el producto aparece primero al crear tus videos."**, que ya no es cierta: hay que cambiarla en el código.
-  - `ServicioCatalogo.TEMPORADA_POR_DEFECTO = "TODO_EL_ANIO"` está en el código del catálogo, no en el paquete: un nicho nuevo debe tener una temporada con ese id o `crearDesdeChat` responderá `TEMPORADA_INVALIDA` (ver `docs/guias/nuevo-nicho.md`).
+  - `ServicioCatalogo.TEMPORADA_POR_DEFECTO = "TODO_EL_ANIO"` está en el código del catálogo, no en el paquete: un nicho nuevo debe tener una temporada con ese id o `crearDesdeChat` responderá `TEMPORADA_INVALIDA` (ver `docs/proyecto/guias/nuevo-nicho.md`).
 - **Cuándo revisar esta decisión:** al planificar el trabajo después del MVP, o si los negocios piden videos para fechas especiales.

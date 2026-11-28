@@ -232,8 +232,8 @@ Sin IA, con los textos del usuario recortados a los límites: gancho = lo especi
 21. **Documentación (regla 11, §23).** Agregar una sección con:
     - `.env.example` con `GEMINI_API_KEY=` vacío;
     - `application-test.yml` con la clave vacía y la URL del servidor simulado;
-    - `docs/modelo-de-datos.md` con la V5 (la relación es `video.conversacion_id` único, distinta de 9.1);
-    - `docs/arquitectura.md` (fábrica, puertos y procesador);
+    - `docs/proyecto/modelo-de-datos.md` con la V5 (la relación es `video.conversacion_id` único, distinta de 9.1);
+    - `docs/proyecto/arquitectura.md` (fábrica, puertos y procesador);
     - un ADR de credenciales y procesador;
     - las guías `nuevo-proveedor-ia` y `nuevo-nicho` (plantilla, movimientos, vocabulario y `guion.md`);
     - README y CHANGELOG.
@@ -253,7 +253,7 @@ Descarté estos hallazgos de los revisores:
 
 ## Estado (2026-11-04)
 
-**Implementado** en la rama `fase-4-guion`, con el diseño, el anexo y las decisiones del usuario. Casos V18 a V21 cubiertos por pruebas automatizadas; 193 pruebas en total en el backend (9 de integración en `VideoIntegracionTest`, con el `GeminiGuionista` real contra `ServidorGeminiSimulado`). Detalle de lo entregado en `docs/plan-de-desarrollo.md`, sección 6.
+**Implementado** en la rama `fase-4-guion`, con el diseño, el anexo y las decisiones del usuario. Casos V18 a V21 cubiertos por pruebas automatizadas; 193 pruebas en total en el backend (9 de integración en `VideoIntegracionTest`, con el `GeminiGuionista` real contra `ServidorGeminiSimulado`). Detalle de lo entregado en `docs/proyecto/plan-de-desarrollo.md`, sección 6.
 
 Lo que se construyó:
 - `ia`: `Guionista`, `GeminiGuionista`, `ErrorDeProveedor`, `ProveedorDeSecretos` + `SecretosDeConfiguracion`, `FabricaDeProveedores`, `AvisoDeIntegracion` (solo log por ahora).

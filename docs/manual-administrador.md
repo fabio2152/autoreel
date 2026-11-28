@@ -2,7 +2,14 @@
 
 Guía de uso del **panel de administración de AutoReel** (`/admin`). Explica cómo crear negocios, entregarles su acceso, cobrarles, configurar la IA y darles soporte.
 
-> **Estado del documento:** al día con `main` al 2026-11-06. Cubre las fases **1** (base), **2** (perfil y catálogo), **4** (guion), **5** (generación), los **proveedores de Google** (PR #7: una sola clave de Google AI Studio para el guion y los clips), la **fase 7** (PR #8: notificaciones, pagos, planes, integraciones y claves, beneficios, costos y entrar como el negocio) y la **revisión del flujo del negocio** (PR #9: ya no hay respaldo sin IA para los clips). *Actualización del 2026-11-12:* con la **mejora de la calidad del video** (ADR 0021), **el guion tampoco tiene respaldo sin IA** (sección 18.2). *Actualización del 2026-11-25 (guion flexible, ADR 0022):* el plan Lite usa **Veo 3.1 Lite** en Google Cloud para los clips y hay dos modelos nuevos, **Veo 3.1 Fast** y **Veo 3.1** (secciones 15.1, 15.4, 16.1 y 19). *Actualización del 2026-11-25 (ADR 0026):* los **beneficios son por cantidad de usos** (sección 13), "Registrar pago" acepta el **comprobante** (sección 11), la página Costos tiene un **gráfico por día** (sección 14), la campana avisa cuando un negocio **olvidó su contraseña** (secciones 8 y 10) y cada producto tiene **una sola foto** (sección 7). La fase 3 (chat) no agregó funciones al panel. La **fase 6** (publicación en Instagram) quedó **fuera del MVP** y la **fase 8** (despliegue en AWS) está **pendiente** (sección 22). Se actualiza al terminar cada fase (sección 23 de la especificación). Las capturas de pantalla están pendientes.
+> **Estado del documento:** al día con el código al **2026-11-28** (migraciones Flyway `V1` a `V19`). Describe todo lo que el administrador puede hacer hoy en AutoReel, revisado contra el código del panel (`frontend/src/admin/`) y del backend (`admin`, `facturacion`, `ia`, `costos` y `auth`).
+>
+> - **Dónde corre AutoReel hoy:** solo **en local**, en tu PC. Para instalarlo y arrancarlo paso a paso, sigue el `README.md` de la raíz del repositorio. La fase 8 se desplegó en AWS el 2026-11-25 para la demostración del 2026-11-26 (PR #30, ADR 0027), y **todos los recursos de AWS se borraron el 2026-11-28** para no generar costos: la dirección `https://autoreel.sapps.lat` ya no existe. El perfil `aws` y la carpeta `deploy/` se conservan solo como referencia para volver a desplegar (sección 22.2).
+> - **Fuera del MVP:** la publicación en Instagram (fase 6, ADR 0026). El negocio descarga su video MP4 y lo sube él mismo (sección 22.1).
+> - **Modelos de IA de una instalación nueva:** el plan Lite escribe el guion con **Gemini** (Google AI Studio) y crea los clips con **Veo 3.1 Lite** (Google Cloud). Por eso se necesitan **las dos claves de Google** (sección 15).
+> - **Historia de cambios** que afectan al panel: fase 7 (PR #8: notificaciones, pagos, planes, claves, beneficios, costos y entrar como el negocio); sin respaldo sin IA para los clips (2026-11-06) ni para el guion (2026-11-12, ADR 0021); Veo en Google Cloud para el plan Lite (2026-11-25, ADR 0022, `V11`); un solo tipo de video, "Historia con ambiente y movimiento" (ADR 0025); beneficios por usos, comprobante de pago, gráfico de costos, aviso de contraseña olvidada y una sola foto por producto (2026-11-25, ADR 0026).
+>
+> **Documentos relacionados:** [índice de la documentación](README.md), [funcionalidades de AutoReel](funcionalidades.md), [manual del negocio](manual-negocio.md) y, para lo técnico, la carpeta [`proyecto/`](proyecto/): [arquitectura](proyecto/arquitectura.md), [API](proyecto/api.md), [modelo de datos](proyecto/modelo-de-datos.md) y [decisiones (ADR)](proyecto/decisiones/README.md).
 
 ---
 
@@ -26,10 +33,10 @@ Guía de uso del **panel de administración de AutoReel** (`/admin`). Explica c�
 16. [Ajustes: planes](#16-ajustes-planes)
 17. [Entrar como el negocio](#17-entrar-como-el-negocio)
 18. [IA del guion: Gemini, reintentos y costos](#18-ia-del-guion-gemini-reintentos-y-costos)
-19. [IA del video: Gemini Omni Flash, Veo y FFmpeg](#19-ia-del-video-gemini-omni-flash-veo-y-ffmpeg)
+19. [IA del video: Veo, Gemini Omni Flash y FFmpeg](#19-ia-del-video-veo-gemini-omni-flash-y-ffmpeg)
 20. [Negocio de ejemplo (perfil dev)](#20-negocio-de-ejemplo-perfil-dev)
 21. [Mensajes de error frecuentes](#21-mensajes-de-error-frecuentes)
-22. [Pendientes: Instagram y despliegue](#22-pendientes-instagram-y-despliegue)
+22. [Fuera del MVP y referencia de despliegue](#22-fuera-del-mvp-y-referencia-de-despliegue)
 
 ---
 
@@ -63,22 +70,56 @@ En el MVP existe **un solo administrador**, y no hay pantalla para crear otros.
 - **Cómo se crea.** Al arrancar, el backend (`InicializadorAdministrador`) crea el administrador con las variables de entorno `ADMIN_EMAIL` y `ADMIN_PASSWORD` (sección 16 de la especificación).
 - **Cuándo se crea.** Solo lo crea si todavía no existe ningún usuario con rol `ADMIN`. Nunca sobrescribe uno existente.
   - Cambiar esas variables después **no cambia** la contraseña del administrador ya creado.
-- **Reglas de `ADMIN_PASSWORD`.** Debe cumplir las mismas reglas que cualquier contraseña (RN-04): entre 8 y 64 caracteres, con al menos una letra y un número. Si no las cumple, el backend no arranca.
+- **Reglas de `ADMIN_PASSWORD`.** Debe cumplir las mismas reglas que cualquier contraseña (RN-04): entre 8 y 64 caracteres (y como máximo 72 bytes), con al menos una letra y un número. Si no las cumple, el backend no arranca.
 - **Si faltan las variables.**
-  - En el perfil `dev`, el backend solo muestra un aviso en el registro y arranca sin administrador.
+  - En el perfil `dev` (el que se usa en tu PC), el backend solo muestra un aviso en el registro y arranca sin administrador.
   - Fuera de `dev`, el backend no arranca.
-- **En desarrollo local**, los valores están en el `.env` de la raíz (copiado de `.env.example`).
-- **En AWS** (fase 8, ADR 0027), `ADMIN_EMAIL` y `ADMIN_PASSWORD` están en el secreto `autoreel/app` de Secrets Manager. Para la demostración se copiaron a AWS los datos de la base local, así que **el administrador de producción es el mismo de tu PC** (mismo correo y misma contraseña): el `ADMIN_PASSWORD` de `autoreel/app` no se usa mientras ya exista un administrador (`docs/despliegue-aws.md`, sección 7.3, paso 11).
-- **Cambiar la contraseña del administrador.** Todavía no hay pantalla para hacerlo. La API sí lo permite con `POST /api/auth/cambiar-contrasena`, enviando la contraseña actual, la nueva y su confirmación (ver `docs/api.md`). La página **Ajustes** del panel solo tiene **Integraciones y claves** y **Planes** (secciones 15 y 16); la página **Ajustes** de la aplicación del negocio (`/ajustes`) es para los usuarios de los negocios.
+- **En tu PC**, los valores están en el `.env` de la raíz, que se crea copiando `.env.example`. Con los valores de ejemplo, entras con el correo `admin@autoreel.local` y la contraseña `cambia-esta-contrasena-1`. Si los cambias en tu `.env`, usa los tuyos.
+- **Si se vuelve a desplegar en AWS** (perfil `aws`, ADR 0027), `ADMIN_EMAIL` y `ADMIN_PASSWORD` se leen del secreto `autoreel/app` de Secrets Manager. Para la demostración del 2026-11-26 se copió a AWS la base local, así que el administrador de AWS era el mismo de la PC: el `ADMIN_PASSWORD` de `autoreel/app` no se usa mientras ya exista un administrador ([`proyecto/despliegue-aws.md`](proyecto/despliegue-aws.md), sección 7.3, paso 11). Ese despliegue se borró el 2026-11-28.
+- **Cambiar la contraseña del administrador.** Todavía no hay pantalla para hacerlo. La API sí lo permite con `POST /api/auth/cambiar-contrasena`, enviando la contraseña actual, la nueva y su confirmación (ver [`proyecto/api.md`](proyecto/api.md)). La página **Ajustes** del panel solo tiene **Integraciones y claves** y **Planes** (secciones 15 y 16); la página **Ajustes** de la aplicación del negocio (`/ajustes`) es para los usuarios de los negocios.
 
 ### 1.3 Dirección del panel
 
 | Entorno | Dirección |
 |---|---|
-| Desarrollo local | `http://localhost:5173/login` (Vite envía `/api` al backend en `http://localhost:8080`) |
-| Producción | `https://autoreel.sapps.lat/login` (AWS, fase 8, ADR 0027): el backend sirve el panel y la API detrás de un balanceador con HTTPS; ver `docs/despliegue-aws.md` |
+| Tu PC (desarrollo local) | `http://localhost:5173/login`. Vite sirve el frontend y envía `/api` al backend en `http://localhost:8080`. Para levantarlo, sigue el `README.md` de la raíz. |
+| AWS | **Ya no existe.** Estuvo en `https://autoreel.sapps.lat` desde el 2026-11-25 (para la demostración del 2026-11-26) hasta el 2026-11-28, cuando se borraron todos los recursos. Para volver a desplegar: [`proyecto/despliegue-aws.md`](proyecto/despliegue-aws.md). |
 
-La dirección del frontend se configura con la variable `APP_URL`. Con ella se arma también el enlace que se entrega a cada cliente: `APP_URL` + `/login`.
+La dirección del frontend se configura con la variable `APP_URL` (en `.env.example`, `http://localhost:5173`). Con ella se arma también el enlace que se entrega a cada cliente: `APP_URL` + `/login`.
+
+### 1.4 Primer uso, paso a paso
+
+Con AutoReel ya arrancado en tu PC (backend, frontend, base de datos y SeaweedFS, según el `README.md` de la raíz):
+
+1. **Entra al panel** en `http://localhost:5173/login` con el correo y la contraseña del administrador (sección 1.2).
+2. **Pega las dos claves de Google** en **Ajustes → Integraciones y claves** (sección 15): la de **Google AI Studio** (para el guion) y la de **Google Cloud** (para los clips de Veo). Si la de Google Cloud es una clave de API, agrega también el `proyecto` en los parámetros de **Veo 3.1 Lite** (sección 19.1).
+3. **Prueba la conexión** de **Gemini** y de **Veo 3.1 Lite** (sección 15.4). Las dos deben decir "La conexión funciona."
+4. **Comprueba que FFmpeg está instalado** (sección 19.4). Sin FFmpeg no se puede armar ningún video.
+5. **Crea un negocio** (sección 5) y **entrégale su contraseña temporal** (sección 6). En el perfil `dev` ya existe un negocio de ejemplo, "Pastelería Dulce Encanto" (sección 20).
+6. **Dale soporte** desde su detalle (sección 7): registra sus pagos (sección 11), cambia su plan (sección 12), otórgale beneficios (sección 13) o entra como el negocio (sección 17).
+7. **Revisa la campana** (sección 10) y la página **Costos** (sección 14) de vez en cuando.
+
+### 1.5 Reglas y límites en resumen
+
+| Regla | Valor |
+|---|---|
+| Administradores | Uno solo, creado al arrancar con `ADMIN_EMAIL` y `ADMIN_PASSWORD` |
+| Duración de la sesión | 8 horas (`SESION_HORAS`) |
+| Bloqueo por intentos fallidos | 5 intentos, 15 minutos (también para el administrador) |
+| Contraseña temporal | 12 caracteres, vence a las 48 horas, se muestra una sola vez |
+| Contraseñas propias | De 8 a 64 caracteres, con al menos una letra y un número |
+| Nombre del negocio | Hasta 120 caracteres |
+| Correo | Hasta 254 caracteres, único en toda la plataforma |
+| Días de aviso de pago | 5, iguales para todos (no se pueden cambiar desde el panel) |
+| Sugerencia de suspender | A los 7 días de vencido; nunca se suspende solo |
+| Nota del pago y motivo del beneficio | Hasta 300 caracteres |
+| Comprobante de pago | JPG, PNG o WebP, hasta 5 MB |
+| Usos de un beneficio | De 1 a 30; un solo beneficio vigente a la vez |
+| Plan | Nombre de hasta 40 caracteres; de 1 a 20 videos por día; de 0 a 20 regeneraciones por video |
+| Detalle del negocio | Últimos 10 beneficios y últimos 20 videos |
+| Campana | Las 50 notificaciones más recientes; se actualiza cada minuto |
+| Enlaces a imágenes y comprobantes | Vencen en 1 hora (URLs firmadas) |
+| Lo que **no** se puede borrar ni editar desde el panel | No se pueden borrar: negocios, pagos, planes ni modelos de IA (los planes y los modelos solo se desactivan). No se pueden editar: el nombre, el correo y el nicho de un negocio, ni los pagos. Los planes y los modelos **sí** se editan (botón **Editar**). |
 
 ---
 
@@ -91,7 +132,7 @@ La dirección del frontend se configura con la variable `APP_URL`. Con ella se a
 
 **La barra superior** tiene, a la izquierda, las tres secciones del panel: **Negocios**, **Costos** y **Ajustes** (en el celular, en una fila debajo del logo). A la derecha están tu correo (en pantallas medianas y grandes), la **campana** de notificaciones (sección 10) y **Salir**.
 
-**Duración de la sesión.** La sesión dura **8 horas** (RN-08; variable `SESION_HORAS`). Al vencer, la próxima acción muestra "Tu sesión no está activa. Inicia sesión para continuar." y debes volver a entrar.
+**Duración de la sesión.** La sesión dura **8 horas** (RN-08; variable `SESION_HORAS`). Al vencer, la próxima acción te lleva a la pantalla **Inicia sesión**, sin ningún mensaje, y debes volver a entrar.
 
 **Cerrar sesión.** Pulsa **Salir**, en la esquina superior derecha.
 
@@ -100,7 +141,7 @@ La dirección del frontend se configura con la variable `APP_URL`. Con ella se a
 - Si llama directamente a `/api/admin/...`, el backend responde "No tienes permiso para acceder a esta sección." (`ACCESO_DENEGADO`).
 - Lo mismo te pasa a ti mientras estás [dentro de un negocio](#17-entrar-como-el-negocio): hasta que pulses **Volver al panel**, solo ves la aplicación del negocio.
 
-> **Cómo funciona por dentro:** la sesión es un JWT guardado en la cookie `autoreel_sesion`, que es `HttpOnly` y el JavaScript del navegador no puede leer. Las acciones que modifican datos van protegidas contra CSRF (cookie `XSRF-TOKEN` y cabecera `X-XSRF-TOKEN`). Los permisos se leen de la base de datos en cada petición, por eso reiniciar una contraseña o suspender un negocio cierra su sesión al instante. Detalles en `docs/arquitectura.md` y en los ADR 0007 y 0019.
+> **Cómo funciona por dentro:** la sesión es un JWT guardado en la cookie `autoreel_sesion`, que es `HttpOnly` y el JavaScript del navegador no puede leer. Las acciones que modifican datos van protegidas contra CSRF (cookie `XSRF-TOKEN` y cabecera `X-XSRF-TOKEN`). Los permisos se leen de la base de datos en cada petición, por eso reiniciar una contraseña o suspender un negocio cierra su sesión al instante. Detalles en [`proyecto/arquitectura.md`](proyecto/arquitectura.md) y en los ADR [0007](proyecto/decisiones/0007-sesion-jwt-en-cookie-y-csrf.md) y [0019](proyecto/decisiones/0019-entrar-como-el-negocio.md).
 
 ---
 
@@ -135,13 +176,13 @@ En una computadora se ve como tabla:
 |---|---|
 | **Negocio** | Nombre (enlace al detalle) y, debajo, el correo del usuario. |
 | **Nicho** | "Pastelería", el único nicho del MVP. |
-| **Plan** | El plan que **rige hoy**: el de la suscripción o, si hay un [beneficio](#13-beneficios-temporales) vigente, el del beneficio, con la marca "(beneficio)" en verde (desde el 2026-11-25, "(beneficio, quedan *N* usos)"). Debajo, en gris, su **modelo de video** (por ejemplo, "Gemini Omni Flash"). |
+| **Plan** | El plan que **rige hoy**: el de la suscripción o, si hay un [beneficio](#13-beneficios-temporales) vigente, el del beneficio, con la marca "(beneficio, quedan *N* usos)" en verde. Debajo, en gris, su **modelo de video** (por ejemplo, "Veo 3.1 Lite"). |
 | **Próximo pago** | Fecha del próximo pago y su etiqueta de color (ver 4.3). |
 | **Videos del mes** | Videos que el negocio creó en el mes en curso (calendario de Lima). Cuenta cada propuesta aprobada con "Crear mi video" y no cuenta los videos devueltos porque fallaron (RN-27). Es el mismo número de **Videos este mes** del detalle. |
 | **Estado** | "Activo" en verde o "Suspendido" en rojo. |
 | **Último acceso** | Fecha y hora del último inicio de sesión correcto, en hora de Lima, o "—" si nunca entró. Entrar como el negocio (sección 17) no lo cambia. |
 
-En el celular cada negocio se muestra como una tarjeta con su nombre, correo, etiqueta de estado de pago y una línea con la fecha de pago, el plan (con "(beneficio)" si corresponde), el modelo de video y, si corresponde, la marca "Suspendido". Al tocar la tarjeta se abre el detalle.
+En el celular cada negocio se muestra como una tarjeta con su nombre, correo, etiqueta de estado de pago y una línea con la fecha de pago, el plan (con "(beneficio, quedan *N* usos)" si corresponde), el modelo de video y, si corresponde, la marca "Suspendido". Al tocar la tarjeta se abre el detalle.
 
 ### 4.2 Buscar y filtrar
 
@@ -264,7 +305,7 @@ El cliente abre el enlace e inicia sesión con su correo y la contraseña tempor
 2. Después pasa al **onboarding** de tres pasos (`/bienvenida`, RF-16): su marca (nombre, logo, colores y estilo), su negocio (especialidad, clientes, ciudad, distrito, canales de pedido, WhatsApp y horario; en especialidad, clientes y canales puede escribir su propia opción en **"Otros"**) y su toque (opcional: "¿Qué te diferencia?", palabras prohibidas y foto del local). Mientras no lo complete, no puede usar el resto de la aplicación ni crear videos (RN-09).
 3. Al terminar, se le sugiere registrar sus productos en el **catálogo**.
 
-El detalle está en `docs/manual-negocio.md`. Puedes seguir su avance en el [detalle del negocio](#7-detalle-de-un-negocio): fila **Onboarding** y tarjetas **Perfil** y **Catálogo**. Si necesitas ver exactamente lo que ve el cliente, [entra como el negocio](#17-entrar-como-el-negocio).
+El detalle está en el [manual del negocio](manual-negocio.md). Puedes seguir su avance en el [detalle del negocio](#7-detalle-de-un-negocio): fila **Onboarding** y tarjetas **Perfil** y **Catálogo**. Si necesitas ver exactamente lo que ve el cliente, [entra como el negocio](#17-entrar-como-el-negocio).
 
 ```mermaid
 stateDiagram-v2
@@ -281,8 +322,6 @@ stateDiagram-v2
 ---
 
 ## 7. Detalle de un negocio
-
-> *Captura pendiente: detalle de un negocio con suscripción, pagos, beneficios, videos y costos.*
 
 Para abrirlo, pulsa el nombre del negocio en la lista (o su tarjeta en el celular). La dirección es `/admin/negocios/{id}` (pantalla `PaginaDetalleNegocio`). Para volver, pulsa **← Negocios**.
 
@@ -318,13 +357,13 @@ flowchart TD
 | Dato | Significado |
 |---|---|
 | **Plan** | Plan de la suscripción. Si hay un beneficio vigente, debajo dice en verde "Hoy usa *plan* por un beneficio: le quedan *N* usos" (sección 13). |
-| **Modelo de video** | El modelo de video del plan que **rige hoy** (el del beneficio, si hay uno vigente). Por ejemplo, "Gemini Omni Flash". |
+| **Modelo de video** | El modelo de video del plan que **rige hoy** (el del beneficio, si hay uno vigente). Por ejemplo, "Veo 3.1 Lite". |
 | **Modelo de texto** | El modelo de texto del plan que rige hoy, el que escribe el guion. Por ejemplo, "Gemini". |
 | **Límites** | Videos por día y regeneraciones por video del plan que rige hoy, por ejemplo "1 video por día · 3 regeneraciones por video". |
 | **Monto mensual** | Por ejemplo, "US$ 49.00". Un beneficio no lo cambia. |
 | **Inicio** | Día de la creación del negocio, en Lima. |
 | **Próximo pago** | Fecha y etiqueta de color, con las mismas reglas que en la lista. |
-| **Aviso de pago** | "5 días antes": días de aviso para el estado **Por vencer**. |
+| **Aviso de pago** | "5 días antes": días de aviso para el estado **Por vencer**. Son 5 para todos los negocios y no se pueden cambiar desde el panel. |
 
 **Tarjeta "Pagos":** el historial de pagos registrados, del más reciente al más antiguo, con **Ver comprobante** en los que tienen imagen (sección 11.3). Si no hay ninguno: "Todavía no hay pagos registrados."
 
@@ -343,10 +382,9 @@ Viene en los campos `videos` y `costoDelMes` de `GET /api/admin/negocios/{id}`. 
 | Columna | Qué muestra |
 |---|---|
 | **Fecha** | Fecha y hora en que nació el video (al terminar el chat), en hora de Lima. |
-| **Estado** | "Preparando propuesta", "Por revisar (propuesta)", "Generando clips", "Componiendo", "Listo", "Aprobado", "Error" o "Descartado". "Programado" y "Publicado" quedan para la fase 6 (pendiente). |
+| **Estado** | "Preparando propuesta", "Por revisar (propuesta)", "Generando clips", "Componiendo", "Listo", "Aprobado", "Error" o "Descartado". El panel también sabe mostrar "Programado" y "Publicado", pero ningún video llega a esos estados: la publicación en Instagram quedó fuera del MVP (ADR 0026, sección 22.1). |
 | **Modelo de video** | El modelo con el que nació ese video. Un video conserva su modelo aunque después cambies el plan o el modelo (RN-54). |
 | **Costo** | El costo estimado de IA de ese video: su guion más sus clips, incluidas las regeneraciones (`video.costo_estimado`). |
-| **Planos con respaldo** | Cuántos momentos usaron el acercamiento de FFmpeg en lugar del clip de IA. Solo puede ser mayor que 0 en videos **anteriores al 2026-11-06**: desde entonces no hay respaldo sin IA para los clips (sección 19.3) y los videos nuevos siempre muestran 0. |
 | **Detalle** | El motivo del error, si el video falló (por ejemplo, "No pudimos crear los clips con IA. Te devolvimos el video del día; inténtalo de nuevo en un rato."); si no, "—". |
 
 - Si el negocio no tiene videos, aparece **"Todavía no tiene videos."**
@@ -382,6 +420,13 @@ Se carga aparte, con `GET /api/admin/negocios/{id}/productos`, e incluye **todos
 > **Las imágenes del perfil y del catálogo se leen con URLs firmadas que vencen en 1 hora** (el bucket es privado). Si una foto del catálogo no carga, la pantalla vuelve a pedir el catálogo una vez; el logo de la tarjeta Perfil no se renueva solo. Si una imagen sigue sin verse, recarga la página.
 
 El administrador nunca ve la contraseña ni el hash de un negocio (RN-39). Tampoco vería sus tokens de Instagram, si algún día se conecta (fase 6, fuera del MVP).
+
+**Lo que no puedes hacer desde el detalle:**
+- Cambiar el nombre, el correo o el nicho del negocio (no hay pantalla para hacerlo).
+- Editar su perfil o su catálogo, salvo [entrando como el negocio](#17-entrar-como-el-negocio).
+- Ver o descargar sus videos (también se hace entrando como el negocio, en **Mis videos**).
+- Borrar el negocio: no hay pantalla para borrar negocios. Para cortarle el acceso, [suspéndelo](#9-suspender-y-reactivar-un-negocio).
+- Cambiar sus días de aviso de pago (siempre son 5).
 
 ---
 
@@ -424,6 +469,8 @@ Reglas RF-06 y RN-07. La suspensión es **manual**: el sistema nunca suspende so
 - Si el cliente intenta entrar con su contraseña correcta, ve: "Tu cuenta está suspendida. Comunícate con el administrador de AutoReel." (`NEGOCIO_SUSPENDIDO`).
 - En la lista y en el detalle, el negocio aparece como **Suspendido**.
 - No se borra ningún dato. La suscripción, el plan y la fecha de pago no cambian.
+- **Siguen llegando sus avisos de pago** a la campana (por vencer, hoy y vencido). Solo deja de llegar la sugerencia de suspenderlo (sección 10.1).
+- **Tú sí puedes [entrar como el negocio](#17-entrar-como-el-negocio)** aunque esté suspendido, por ejemplo para revisar sus videos o sus datos antes de reactivarlo.
 
 ### 9.2 Reactivar
 
@@ -439,8 +486,6 @@ Reglas RF-06 y RN-07. La suspensión es **manual**: el sistema nunca suspende so
 
 ## 10. Notificaciones (la campana)
 
-> *Captura pendiente: campana abierta con notificaciones de pago y de integración.*
-
 Reglas RF-09, RN-44, RN-45, RN-57 y, desde el 2026-11-25, RF-04. La **campana** está en la barra superior del panel, junto a **Salir**. Si tienes notificaciones sin leer, muestra un círculo rojo con el número ("99+" si pasan de 99). El panel la actualiza cada minuto.
 
 ### 10.1 Qué notificaciones hay
@@ -451,7 +496,7 @@ Reglas RF-09, RN-44, RN-45, RN-57 y, desde el 2026-11-25, RF-04. La **campana** 
 | Pago hoy (`PAGO_HOY`) | Naranja | "El pago de … vence hoy." | El día de la fecha de pago. |
 | Pago vencido (`PAGO_VENCIDO`) | Rojo | "El pago de … está vencido." | Al día siguiente de la fecha de pago. |
 | Sugerencia de suspensión (`SUGERENCIA_SUSPENSION`) | Rojo oscuro | "El pago de … lleva 7 días vencido. Puedes suspenderlo desde su detalle." | A los 7 días de vencido, si el negocio no está suspendido (RN-45). |
-| Integración con error (`INTEGRACION_CON_ERROR`) | Violeta | "Gemini Omni Flash: la credencial no funciona. …" (o "el modelo está mal configurado.", "el proveedor no está disponible.") | Falla un proveedor de IA al escribir un guion, crear un clip o, desde el 2026-11-25, ajustar una toma con las correcciones del negocio (RN-57). |
+| Integración con error (`INTEGRACION_CON_ERROR`) | Violeta | "Veo 3.1 Lite: la credencial no funciona. …" (o "el modelo está mal configurado.", "el proveedor no está disponible.") | Falla un proveedor de IA al escribir un guion, crear un clip o, desde el 2026-11-25, ajustar una toma con las correcciones del negocio (RN-57). |
 | Solicitud de contraseña (`SOLICITUD_CONTRASENA`) | Celeste | "Pastelería Dulce Encanto olvidó su contraseña y pide una temporal. Correo: … WhatsApp: … Mensaje: …" | Desde el 2026-11-25: el negocio tocó **¿Olvidaste tu contraseña?** en sus Ajustes. Como máximo una por negocio y por día. |
 
 **Cuándo y cuántas:**
@@ -461,7 +506,7 @@ Reglas RF-09, RN-44, RN-45, RN-57 y, desde el 2026-11-25, RF-04. La **campana** 
 
 ### 10.2 Usar la campana
 
-1. Pulsa la campana. Se abre el panel **Notificaciones** con las 50 más recientes, de la más nueva a la más antigua, con su fecha y hora. Las leídas se ven más tenues. Si no hay ninguna: "No tienes notificaciones."
+1. Pulsa la campana. Se abre el panel **Notificaciones** con hasta 50 notificaciones: primero las no leídas y luego las leídas, cada grupo de la más nueva a la más antigua, con su fecha y hora. Las leídas se ven más tenues. Si no hay ninguna: "No tienes notificaciones."
 2. En cada notificación tienes estos enlaces:
    - **Registrar pago:** solo en las de pago (por vencer, hoy y vencido) que no has leído. Abre el detalle del negocio con la ventana **Registrar pago** ya abierta (sección 11).
    - **Ver negocio:** abre el detalle del negocio.
@@ -472,15 +517,13 @@ Reglas RF-09, RN-44, RN-45, RN-57 y, desde el 2026-11-25, RF-04. La **campana** 
 
 Abrir una notificación con cualquiera de sus enlaces también la marca como leída. Para cerrar el panel, pulsa fuera de él o la tecla `Esc`.
 
-**Registrar el pago atiende sus avisos.** Al registrar el pago de una fecha, todas las notificaciones de esa fecha del negocio (por vencer, hoy, vencido y la sugerencia) quedan como leídas. Las de integración y las solicitudes de contraseña no cambian.
+**Registrar el pago atiende sus avisos.** Al registrar el pago, las notificaciones de pago del negocio de esa fecha y de fechas anteriores que sigan sin leer (por vencer, hoy, vencido y sugerencia de suspensión) quedan como leídas. Las de integración y las solicitudes de contraseña no cambian.
 
-> API: `GET /api/admin/notificaciones`, `POST /api/admin/notificaciones/{id}/leida` y la de marcar todas (ver `docs/api.md`).
+> API: `GET /api/admin/notificaciones`, `POST /api/admin/notificaciones/{id}/leida` y `POST /api/admin/notificaciones/leidas` para marcar todas (ver [`proyecto/api.md`](proyecto/api.md)).
 
 ---
 
 ## 11. Registrar un pago
-
-> *Captura pendiente: ventana "Registrar pago".*
 
 Reglas RF-08 y RN-42. AutoReel no cobra: tú recibes el pago por tu canal (transferencia, Yape, etc.) y lo **registras** en el panel. Al registrarlo, la próxima fecha de pago avanza un mes.
 
@@ -507,7 +550,7 @@ Reglas RF-08 y RN-42. AutoReel no cobra: tú recibes el pago por tu canal (trans
 - **Si el negocio debe varios meses**, registra un pago por cada mes: cada registro cubre la fecha pendiente más antigua y la avanza un mes.
 - La fecha del pago (el día en que te pagaron) no cambia el cálculo: solo queda en el historial.
 - Dos clics seguidos en **Registrar pago** no pagan dos veces la misma fecha.
-- Al registrar el pago, sus notificaciones de esa fecha quedan como leídas (sección 10.2).
+- Al registrar el pago, sus notificaciones de pago de esa fecha y de fechas anteriores quedan como leídas (sección 10.2).
 
 ### 11.3 Historial de pagos
 
@@ -519,7 +562,7 @@ La tarjeta **Pagos** del detalle lista cada pago con:
 
 No hay pantalla para editar ni borrar un pago. **No modifiques la tabla `pago` a mano.**
 
-**Errores posibles:** "La fecha del pago no puede ser posterior a hoy." (`PAGO_FECHA_FUTURA`), los de validación de los campos y, con comprobante, "El comprobante debe ser una imagen JPG, PNG o WebP.", "El archivo pesa más de 5 MB." o "El comprobante no es una imagen válida o no coincide con su tipo. Sube una imagen JPG, PNG o WebP."
+**Errores posibles:** "La fecha del pago no puede ser posterior a hoy." (`PAGO_FECHA_FUTURA`), los de validación de los campos y, con comprobante, "El comprobante debe ser una imagen JPG, PNG o WebP.", "El archivo pesa más de 5 MB.", "El comprobante no es una imagen válida o no coincide con su tipo. Sube una imagen JPG, PNG o WebP." o "El comprobante no corresponde a este negocio. Vuelve a subirlo." (este último, si el comprobante subido es de otro negocio; vuelve a elegir la imagen).
 
 > API: `GET` y `POST /api/admin/negocios/{id}/pagos` y, para el comprobante, `POST /api/admin/negocios/{id}/pagos/url-subida-comprobante`.
 
@@ -600,8 +643,6 @@ La tarjeta **Beneficios** muestra los últimos 10, del más nuevo al más antigu
 
 ## 14. Costos de IA
 
-> *Captura pendiente: página "Costos de IA".*
-
 Regla RF-07 y RN-32. Pulsa **Costos** en la barra superior (`/admin/costos`). La página **Costos de IA** muestra lo que estimamos que cobran los proveedores por los guiones y los clips de cada negocio, **por mes** (calendario de Lima).
 
 1. Elige el **Mes** arriba a la derecha. Viene con el mes en curso y no permite meses futuros.
@@ -610,7 +651,8 @@ Regla RF-07 y RN-32. Pulsa **Costos** en la barra superior (`/admin/costos`). La
    - Una línea por negocio, cada una con su color, y arriba la leyenda con su nombre y su total del mes. El último punto de cada línea es el mismo total de la tabla.
    - Pasa el puntero (o toca en el celular) sobre el gráfico para ver el costo de cada negocio ese día. Con el teclado, recórrelo con las flechas; `Esc` lo cierra.
    - En el mes en curso, las líneas llegan hasta hoy.
-   - Con más de 6 negocios, los más baratos se juntan en una línea gris "Otros (*N* negocios)".
+   - Con más de 6 negocios, solo los **5 más caros** tienen su propia línea de color; el resto se suma en una línea gris "Otros (*N* negocios)".
+   - El gráfico solo aparece si en ese mes hubo al menos un negocio con costo.
    - Si el gráfico no carga, verás un aviso de error; la tabla sigue funcionando.
 4. Debajo, una tabla con una fila por negocio que tuvo costos ese mes:
 
@@ -627,21 +669,19 @@ Regla RF-07 y RN-32. Pulsa **Costos** en la barra superior (`/admin/costos`). La
 
 **De dónde salen los números.** Cada llamada que el proveedor cobra guarda una fila en `registro_costo` (secciones 18.4 y 19.7):
 - **Guion:** cada respuesta de Gemini, aunque el guion no sirva, con el costo por guion del modelo (US$ 0.01 en la semilla). Desde el 2026-11-25 también cuenta como guion cada toma que Gemini ajusta con las correcciones de un negocio antes de regenerar un momento.
-- **Clip:** cada clip entregado, y también cada tarea enviada que se abandonó (por tiempo o porque el video pasó a error), porque el proveedor la cobra igual. Con Gemini Omni Flash, un clip de 4 s cuesta unos **US$ 0.28** (US$ 0.07 por segundo). Desde el 2026-11-25 (`V11`), con Veo 3.1 Lite, el del plan Lite, un clip de 4 s cuesta unos **US$ 0.20** (US$ 0.05 por segundo); los clips duran 4, 6 u 8 s según el momento del video (sección 19.7).
+- **Clip:** cada clip entregado, y también cada tarea enviada que se abandonó (por tiempo o porque el video pasó a error), porque el proveedor la cobra igual. Con **Veo 3.1 Lite**, el modelo del plan Lite, cada segundo cuesta **US$ 0.05**; hoy cada video pide **dos clips de 8 s**, así que sus clips cuestan unos **US$ 0.80** (sección 19.7). En videos viejos hechos con Gemini Omni Flash, un clip de 4 s costaba unos US$ 0.28 (US$ 0.07 por segundo).
 
-El costo de cada modelo se edita en **Ajustes → Integraciones y claves** (sección 15.4). Cambiarlo no recalcula los costos ya registrados.
+**Costo = costo de referencia del modelo × cantidad**, donde la cantidad es 1 solicitud para el guion o los segundos para un clip. El costo de cada modelo se edita en **Ajustes → Integraciones y claves** (sección 15.4). Cambiarlo no recalcula los costos ya registrados. **Probar conexión** no registra ningún costo.
 
 El mismo costo del mes en curso se ve por negocio en su detalle (sección **Videos y costos**, sección 7), junto con el costo de cada video.
 
-> API: `GET /api/admin/costos?mes=AAAA-MM` y, para el gráfico, `GET /api/admin/costos/diario?mes=AAAA-MM`.
+> API: `GET /api/admin/costos?mes=AAAA-MM` y, para el gráfico, `GET /api/admin/costos/diario?mes=AAAA-MM`. Un mes mal escrito responde `MES_INVALIDO`: "El mes debe tener el formato AAAA-MM."
 
 ---
 
 ## 15. Ajustes: integraciones y claves
 
-> *Captura pendiente: Ajustes → Integraciones y claves.*
-
-Reglas RF-11, RN-48, RN-55 y RN-56, y ADR 0017 y 0018. Pulsa **Ajustes** en la barra superior. La página tiene dos pestañas: **Integraciones y claves** (se abre primero) y **Planes** (sección 16).
+Reglas RF-11, RN-48, RN-55 y RN-56, y ADR 0017 y 0018. Pulsa **Ajustes** en la barra superior. La página tiene dos pestañas: **Integraciones y claves** (se abre primero) y **Planes** (sección 16). También se puede abrir cada pestaña directo con la dirección: `/admin/ajustes?seccion=integraciones` o `/admin/ajustes?seccion=planes` (el enlace **Ver integraciones** de la campana usa la primera).
 
 La pestaña **Integraciones y claves** tiene dos partes: **Claves de los proveedores** y **Modelos de IA**.
 
@@ -654,14 +694,14 @@ AutoReel puede usar Google por dos caminos, y la elección es un dato de la base
 | **Google AI Studio** | Una clave de API (secreto `autoreel/gemini`) | **Gemini** (`gemini-3.8-flash`, adaptador `GEMINI`) | **Gemini Omni Flash** (`gemini-omni-1.2-flash`, adaptador `GEMINI_OMNI`) | **Activo**: el plan Lite usa su Gemini para el guion. Gemini Omni Flash está activo, pero sin plan desde el 2026-11-25 |
 | **Google Cloud (Vertex AI)** | Una clave de API de Google Cloud más el parámetro `proyecto`, o una cuenta de servicio en JSON (secreto `autoreel/google-cloud`) | **Gemini (Google Cloud)** (`gemini-3.8-flash`, adaptador `GEMINI_CLOUD`) | **Veo 3.1 Lite** (`veo-3.1-lite-generate-001`), **Veo 3.1 Fast** (`veo-3.1-fast-generate-001`) y **Veo 3.1** (`veo-3.1-generate-001`), adaptador `VEO` | Desde el 2026-11-25 (`V11`), **los tres Veo están activos y el plan Lite usa Veo 3.1 Lite** para los clips. Gemini (Google Cloud) sigue inactivo |
 
-*Cambio del 2026-11-25 (ADR 0022, `V11`):* hasta esa fecha bastaba la clave de Google AI Studio, para el guion y los clips con Gemini Omni Flash. Con esa clave solo existe Gemini Omni Flash: Veo salió de la API de Gemini el 2026-10-22 y hoy solo se usa en Google Cloud. Por decisión del dueño del producto, los clips se hacen con Veo en Google Cloud. **Hoy se necesitan las dos claves:** la de Google AI Studio para el guion y la de Google Cloud para los clips (sección 19.2).
+*Cambio del 2026-11-25 (ADR 0022, `V11`):* hasta esa fecha bastaba la clave de Google AI Studio, para el guion y los clips con Gemini Omni Flash. Con esa clave solo existe Gemini Omni Flash: Veo salió de la API de Gemini el 2026-10-22 y hoy solo se usa en Google Cloud. Por decisión del dueño del producto, los clips se hacen con Veo en Google Cloud. **Hoy se necesitan las dos claves:** la de Google AI Studio para el guion y la de Google Cloud para los clips (sección 19.1).
 
 ### 15.2 Claves de los proveedores
 
 Hay una tarjeta por cada clave que usa algún modelo:
 
-- **Google AI Studio** (`autoreel/gemini`): "La clave de API de aistudio.google.com/apikey (empieza con "AIza"). Sirve para el guion y los clips."
-- **Google Cloud (Vertex AI)** (`autoreel/google-cloud`): "Una clave de API de Google Cloud (empieza con "AQ." o "AIza"), o el archivo JSON completo de una cuenta de servicio. Con la clave, agrega el ID de tu proyecto como "proyecto" en los parámetros de Veo."
+- **Google AI Studio** (`autoreel/gemini`): "La clave de API de aistudio.google.com/apikey (empieza con "AIza"). Sirve para el guion y los clips." En una instalación nueva esta clave se usa para el **guion** (Gemini); los clips solo la usarían con Gemini Omni Flash, que hoy no tiene plan.
+- **Google Cloud (Vertex AI)** (`autoreel/google-cloud`): "Una clave de API de Google Cloud (empieza con "AQ." o "AIza"), o el archivo JSON completo de una cuenta de servicio. Con la clave, agrega el ID de tu proyecto como "proyecto" en los parámetros de Veo. Sirve para Veo y Gemini en Google Cloud." En una instalación nueva esta clave se usa para los **clips** (Veo 3.1 Lite).
 
 Cada tarjeta muestra:
 
@@ -673,21 +713,30 @@ Cada tarjeta muestra:
 | **Desde el archivo .env** (azul) | No hay clave del panel, y se usa la de la variable de entorno (`GEMINI_API_KEY` o `GOOGLE_CLOUD_CREDENCIAL_ARCHIVO`). |
 | **Sin configurar** (rojo) | No hay clave en ninguno de los dos lugares. Los modelos que la usan no funcionan. |
 
-- **Una pista** para reconocerla, nunca la clave: "Termina en …abcd" para una clave de API, "Cuenta de servicio *correo*" para un JSON, o "JSON no válido" / "JSON sin cuenta de servicio" si lo que hay no sirve.
+- **Una pista** para reconocerla, nunca la clave: "Termina en …abcd" para una clave de API (o solo "Configurada" si mide menos de 12 caracteres), "Cuenta de servicio *correo*" para un JSON, o "JSON no válido" / "JSON sin cuenta de servicio" si lo que hay no sirve.
 - **La usan:** los modelos que usan esa clave.
 - Los botones **Pegar clave** (si está sin configurar) o **Cambiar clave**, y **Quitar la de Ajustes** (solo si la pegaste en el panel).
 
-### 15.3 Pegar la clave de Google AI Studio
+### 15.3 Pegar las claves
 
-1. **Consigue la clave** en `https://aistudio.google.com/apikey`, en un proyecto de Google **con la facturación activa**: Gemini Omni Flash no tiene plan gratuito.
+**Clave de Google AI Studio (para el guion):**
+
+1. **Consigue la clave** en `https://aistudio.google.com/apikey`. Conviene que el proyecto de Google tenga la **facturación activa**, para no quedarte sin cuota a mitad de una prueba (y es obligatoria si algún día asignas Gemini Omni Flash a un plan, porque no tiene plan gratuito).
 2. En **Ajustes → Integraciones y claves**, en la tarjeta **Google AI Studio**, pulsa **Pegar clave** (o **Cambiar clave**).
 3. Se abre la ventana **Clave de Google AI Studio**. Pega la clave en **Clave** (el campo la oculta mientras escribes) y pulsa **Guardar clave**.
 4. La tarjeta pasa a **Guardada desde Ajustes** con la pista "Termina en …" y los últimos 4 caracteres.
-5. **Prueba la conexión** de los modelos que la usan: en **Modelos de IA**, pulsa **Probar conexión** en **Gemini** y en **Gemini Omni Flash** (sección 15.4). Los dos deben decir "La conexión funciona."
+5. **Prueba la conexión**: en **Modelos de IA**, pulsa **Probar conexión** en **Gemini** (sección 15.4). Debe decir "La conexión funciona."
+
+**Clave de Google Cloud (para los clips de Veo):**
+
+1. Consíguela en la consola de Google Cloud: una **clave de API** o el **archivo JSON de una cuenta de servicio** (paso a paso en la sección 19.1).
+2. En la tarjeta **Google Cloud (Vertex AI)**, pulsa **Pegar clave** (o **Cambiar clave**). La ventana tiene un cuadro **Clave de API o contenido del archivo JSON** (con el ejemplo `AQ.… o {"type": "service_account", ...}`): pega la clave de API o el archivo JSON completo y pulsa **Guardar clave**.
+3. Si pegaste una **clave de API**, edita el modelo **Veo 3.1 Lite** y agrega `"proyecto": "<ID de tu proyecto>"` a sus parámetros (sección 19.1). Con el JSON no hace falta: el proyecto sale del propio archivo.
+4. Pulsa **Probar conexión** en **Veo 3.1 Lite**. Debe decir "La conexión funciona."
+
+Si lo que pegas empieza con `{` pero no es un JSON válido, verás "La credencial parece un JSON pero no es válido. Pega el archivo completo de la cuenta de servicio." La clave puede tener hasta 20 000 caracteres.
 
 **No hace falta reiniciar el backend**: el próximo guion o clip ya usa la clave nueva.
-
-**El JSON de Google Cloud** se pega igual, en la tarjeta **Google Cloud (Vertex AI)**: la ventana tiene un cuadro **Contenido del archivo JSON** donde pegas el archivo completo (desde `{"type": "service_account", …`). Si no es un JSON válido, verás "La credencial parece un JSON pero no es válido. Pega el archivo completo de la cuenta de servicio."
 
 **Quitar la clave del panel.** Pulsa **Quitar la de Ajustes** y confirma "¿Quitar la clave guardada en Ajustes? Si hay una en el archivo .env, se usará esa." La tarjeta pasa a **Desde el archivo .env** o a **Sin configurar**.
 
@@ -695,7 +744,7 @@ Cada tarjeta muestra:
 - **Nunca en la base de datos ni en el código.** Los modelos solo guardan el **nombre** del secreto (`autoreel/gemini`, `autoreel/google-cloud`).
 - **En desarrollo** se guarda en el archivo `credenciales/secretos-del-panel.json` de la raíz del repositorio (variable `SECRETOS_PANEL_ARCHIVO`), que git ignora. Quien tenga acceso a tu PC puede leerlo, igual que el `.env`.
 - **Nunca se vuelve a mostrar**: ni en el panel ni en el registro del backend, que solo anota "El administrador cambió la credencial *nombre*". Si la olvidas, crea otra en Google y pégala.
-- **En producción** (AWS, fase 8) se guarda en **AWS Secrets Manager** (`autoreel/gemini` o `autoreel/google-cloud`). Allí **Quitar la de Ajustes borra el secreto sin recuperación**: no hay `.env` al que volver, y la tarjeta pasa a **Sin configurar**.
+- **Si se vuelve a desplegar en AWS** con el perfil `aws` (el despliegue de la fase 8 se borró el 2026-11-28), la clave se guarda en **AWS Secrets Manager** (`autoreel/gemini` o `autoreel/google-cloud`). Allí **Quitar la de Ajustes borra el secreto sin recuperación**: no hay `.env` al que volver, y la tarjeta pasa a **Sin configurar**.
 - **La otra forma, con el `.env`**, sigue funcionando: `GEMINI_API_KEY=<tu clave>` (sin comillas) para AI Studio, o `GOOGLE_CLOUD_CREDENCIAL_ARCHIVO=<ruta completa del JSON, con barras />` para Google Cloud (la variable anterior, `VEO_CREDENCIAL_ARCHIVO`, sigue sirviendo). El `.env` se lee **al arrancar**: si lo cambias, reinicia el backend. Solo se versiona `.env.example`, con esas variables vacías.
 - **Nunca** escribas una clave en el código, en un commit ni en un chat. Si se filtra, bórrala en la consola de Google y crea otra.
 
@@ -704,13 +753,13 @@ Cada tarjeta muestra:
 Los modelos se agrupan en **Video (clips)** y **Texto (guion)**. Cada tarjeta muestra:
 
 - El **nombre** y su estado: **Activo** (verde) o **Inactivo** (gris).
-- El proveedor, el adaptador y el identificador del modelo, por ejemplo "GOOGLE · GEMINI_OMNI · gemini-omni-1.2-flash".
-- El costo de referencia ("US$ 0.07 por segundo de video" o "US$ 0.01 por guion") y la clave que usa, con "(sin configurar)" en rojo si no hay clave.
+- El proveedor, el adaptador y el identificador del modelo, por ejemplo "GOOGLE · VEO · veo-3.1-lite-generate-001".
+- El costo de referencia ("US$ 0.05 por segundo de video" o "US$ 0.01 por guion") y la clave que usa, con "(sin configurar)" en rojo si no hay clave.
 - Qué planes lo usan ("Lo usa el plan Lite") o "Ningún plan lo usa".
 - "El adaptador *X* no existe en el código." si el modelo apunta a un adaptador que no está programado.
 - El resultado de su **última prueba de conexión**, con fecha y hora.
 
-**Modelos actuales** (migraciones `V2`, `V6`, `V7`, `V10` y `V11`):
+**Modelos de una instalación nueva** (migraciones `V2`, `V6`, `V7`, `V10`, `V11` y `V13`):
 
 | Modelo | Tipo | Adaptador | Identificador | Costo de referencia | Clave | Estado |
 |---|---|---|---|---|---|---|
@@ -723,7 +772,13 @@ Los modelos se agrupan en **Video (clips)** y **Texto (guion)**. Cada tarjeta mu
 
 *Desde el 2026-11-25 (ADR 0022):* `V11` creó **Veo 3.1 Fast** y **Veo 3.1** copiando la configuración de Veo 3.1 Lite (proyecto, región, 720p, 9:16, sin audio y clips de 4, 6 u 8 s), para comparar los tres a 720p: Lite, luego Fast y luego el estándar. Sus costos son referenciales y conservadores (los de Google con audio, a 720p; sin audio Google cobra menos): ajústalos en **Editar** con la factura real. Para probar uno en los videos, asígnalo a un plan (sección 16.2).
 
-**Probar conexión.** Pulsa **Probar conexión** en el modelo. Funciona aunque el modelo esté inactivo y **no gasta**: no genera ningún texto ni video (ADR 0018). Con AI Studio pide la ficha del modelo; con Gemini en Google Cloud cuenta los tokens de un texto; con Veo pide un token con la cuenta de servicio. El resultado aparece en la tarjeta, en verde o en rojo, y se guarda:
+**Probar conexión.** Pulsa **Probar conexión** en el modelo. Funciona aunque el modelo esté inactivo y **no gasta**: no genera ningún texto ni video, y no registra costo (ADR 0018). Qué hace según el adaptador:
+- **Gemini y Gemini Omni Flash** (AI Studio): piden la ficha del modelo.
+- **Gemini (Google Cloud):** cuenta los tokens de un texto corto.
+- **Veo con una cuenta de servicio (JSON):** pide un token de acceso a Google con la cuenta de servicio.
+- **Veo con una clave de API:** exige el parámetro `proyecto` (si falta, responde "El modelo está mal configurado. …") y consulta una tarea que no existe; si Google responde que no la encuentra, la clave y el proyecto funcionan.
+
+El resultado aparece en la tarjeta, en verde o en rojo, y se guarda con su fecha:
 
 | Resultado | Qué significa | Qué hacer |
 |---|---|---|
@@ -735,39 +790,38 @@ Los modelos se agrupan en **Video (clips)** y **Texto (guion)**. Cada tarjeta mu
 | "El adaptador *X* no existe en el código." | El adaptador no está programado. | Elige un adaptador de la lista (Editar). |
 
 **Activar y desactivar.**
-- **Activar** exige que la clave del modelo esté configurada; si no, verás "Configura la credencial *clave* antes de activar el modelo." Pruébalo antes de activarlo.
-- **Desactivar** no se permite si el modelo lo usa un plan activo o un plan con negocios (RN-48): "El plan *Lite* usa este modelo. Asígnale otro modelo antes de desactivarlo." Cambia primero el modelo del plan (sección 16).
+- **Activar** exige que el adaptador exista en el código y que la clave del modelo esté configurada; si no, verás "Configura la credencial *clave* antes de activar el modelo." No exige que la prueba de conexión haya salido bien: pruébalo tú antes de activarlo.
+- **Desactivar** no se permite si el modelo lo usa un plan activo o un plan con negocios (RN-48): "El plan *Lite* usa este modelo. Asígnale otro modelo antes de desactivarlo." Cambia primero el modelo del plan (sección 16). Esta revisión no tiene en cuenta los beneficios: un plan inactivo y sin negocios puede seguir en un beneficio vigente. Antes de desactivar el modelo de un plan así, revisa que ningún beneficio vigente lo use, porque ese negocio se quedaría con un modelo inactivo (sección 19.5).
+- **No se pueden borrar modelos**, solo desactivarlos.
 - Un modelo inactivo no se puede asignar a un plan. Si un plan quedara con un modelo inactivo o sin clave, sus propuestas no se podrían escribir (quedarían en error tras 5 minutos de reintentos, sección 18.2) y sus videos no se podrían crear (sección 19.5).
 
-**Agregar o editar un modelo** (RN-56). Sirve para usar un modelo nuevo **de un proveedor que ya tiene adaptador** (por ejemplo, Veo 3.1 Fast), sin programar. Un proveedor nuevo sí requiere programar su adaptador: ver `docs/guias/nuevo-proveedor-ia.md`.
+**Agregar o editar un modelo** (RN-56). Sirve para usar un modelo nuevo **de un proveedor que ya tiene adaptador** (por ejemplo, Veo 3.1 Fast), sin programar. Un proveedor nuevo sí requiere programar su adaptador: ver [`proyecto/guias/nuevo-proveedor-ia.md`](proyecto/guias/nuevo-proveedor-ia.md).
 
 1. Pulsa **Agregar modelo** (o **Editar** en un modelo).
 2. Completa:
 
-| Campo | Qué poner |
-|---|---|
-| **Tipo** | Solo al agregar: "Video (clips, se cobra por segundo)" o "Texto (guion, se cobra por solicitud)". Después no cambia. |
-| **Nombre visible** | Cómo lo verás en el panel, por ejemplo "Veo 3.1 Fast". Hasta 80 caracteres. |
-| **Proveedor** | Por ejemplo, `GOOGLE`. |
-| **Adaptador** | Uno de los que existen en el código para ese tipo ("La implementación en el código. Un proveedor nuevo requiere programar su adaptador."). |
-| **Identificador del modelo** | "El nombre exacto que exige la API del proveedor", por ejemplo `veo-3.1-fast-generate-001`. |
-| **Costo por segundo (US$)** o **Costo por guion (US$)** | El costo de referencia, para estimar los costos (sección 14). |
-| **Clave que usa** | El nombre del secreto, por ejemplo `autoreel/gemini` o `autoreel/google-cloud` (el campo los sugiere). |
-| **Parámetros (JSON)** | Un objeto JSON con los parámetros del adaptador, por ejemplo `{"relacionAspecto": "9:16", "resolucion": "720p", "duracionClipSegundos": 4}`. Desde el 2026-11-25, un modelo de video puede llevar `duracionesClip`, la lista de duraciones que admite (en Veo, `[4, 6, 8]`): cada momento del video pide la más corta que lo cubre. Sin esa lista, todos los clips piden `duracionClipSegundos`. |
+| Campo | Qué poner | Regla |
+|---|---|---|
+| **Tipo** | Solo al agregar: "Video (clips, se cobra por segundo)" o "Texto (guion, se cobra por solicitud)". | Después no cambia. |
+| **Nombre visible** | Cómo lo verás en el panel, por ejemplo "Veo 3.1 Fast". | Obligatorio, hasta 80 caracteres. |
+| **Proveedor** | Por ejemplo, `GOOGLE`. | Obligatorio, hasta 30 caracteres. Se guarda en mayúsculas. |
+| **Adaptador** | Uno de los que existen en el código para ese tipo ("La implementación en el código. Un proveedor nuevo requiere programar su adaptador."): `GEMINI` o `GEMINI_CLOUD` para texto; `VEO` o `GEMINI_OMNI` para video. | Debe existir para ese tipo. |
+| **Identificador del modelo** | "El nombre exacto que exige la API del proveedor", por ejemplo `veo-3.1-fast-generate-001`. | Obligatorio, hasta 120 caracteres. No puede repetirse la pareja adaptador + identificador. |
+| **Costo por segundo (US$)** o **Costo por guion (US$)** | El costo de referencia, para estimar los costos (sección 14). | 0 o más, hasta 6 decimales. |
+| **Clave que usa** | El nombre del secreto, por ejemplo `autoreel/gemini` o `autoreel/google-cloud` (el campo los sugiere). | Obligatorio, hasta 120 caracteres; solo minúsculas, números y `/ _ . -`. |
+| **Parámetros (JSON)** | Un objeto JSON con los parámetros del adaptador, por ejemplo `{"relacionAspecto": "9:16", "resolucion": "720p", "duracionClipSegundos": 4}`. Un modelo de video puede llevar `duracionesClip`, la lista de duraciones que admite (en Veo, `[4, 6, 8]`): cada toma pide la más corta que la cubre. Sin esa lista, todos los clips piden `duracionClipSegundos`. Veo lleva además `recorteInicialSegundos` (1.0) y, con una clave de API, `proyecto` (sección 19.1). | Debe ser un objeto JSON, entre llaves. |
 
 3. Pulsa **Agregar modelo** (o **Guardar**). **Un modelo nuevo nace inactivo:** pruébalo y actívalo después.
 
-**Errores posibles:** "Ya existe un modelo con ese adaptador e identificador.", "Los parámetros deben ser un JSON válido, …" y "El adaptador *X* no existe para …".
+**Errores posibles:** "Ya existe un modelo con ese adaptador e identificador.", "Los parámetros deben ser un JSON válido, …", "Los parámetros deben ser un objeto JSON, entre llaves.", "El adaptador *X* no existe para …" y los de validación de cada campo (por ejemplo, "El nombre de la credencial solo admite minúsculas, números, / _ . y -.").
 
 > **Editar el identificador o los parámetros de un modelo en uso afecta a los videos nuevos** de los planes que lo usan. Prueba la conexión después de cada cambio.
 
-> API: `GET /api/admin/integraciones`, las acciones de cada modelo (`probar`, `activar`, `desactivar`, crear y editar) y las de las credenciales (ver `docs/api.md`).
+> API: `GET /api/admin/integraciones`, las acciones de cada modelo (`probar`, `activar`, `desactivar`, crear y editar) y las de las credenciales (ver [`proyecto/api.md`](proyecto/api.md)).
 
 ---
 
 ## 16. Ajustes: planes
-
-> *Captura pendiente: Ajustes → Planes.*
 
 Reglas RF-10, RN-47 y RN-49. En **Ajustes**, abre la pestaña **Planes**. "Cada plan define cuántos videos por día y regeneraciones permite y qué modelos de IA usa. Un cambio rige para los videos nuevos."
 
@@ -776,6 +830,8 @@ Reglas RF-10, RN-47 y RN-49. En **Ajustes**, abre la pestaña **Planes**. "Cada 
 Cada plan se ve como una tarjeta con su nombre (y la etiqueta **Inactivo**, si lo está), su descripción y estos datos: **Videos por día**, **Regeneraciones** (por video), **Modelo de texto**, **Modelo de video**, **Precio de referencia** ("—" si no tiene) y **Negocios** (cuántos negocios tienen ese plan en su suscripción).
 
 **Hoy existe el plan Lite** (semilla de `V2`, con el modelo de video cambiado en `V7` y en `V11`): 1 video por día, 3 regeneraciones por video, **Gemini** para el texto y **Veo 3.1 Lite** (Google Cloud) para el video. Su precio de referencia está sin definir (P-04). *Cambio del 2026-11-25 (ADR 0022, `V11`):* de `V7` a `V10` su modelo de video era **Gemini Omni Flash**; los videos creados antes conservan el modelo con el que nacieron (RN-54).
+
+> **Veo 3.1 Lite o Veo 3.1 Fast.** El ADR 0025 decidió que el plan Lite use **Veo 3.1 Fast**, y ese cambio se hizo **desde el panel** (un cambio de datos, no de código) en la base usada para la demostración. Una **instalación nueva** empieza con **Veo 3.1 Lite**, porque así lo deja la migración `V11`. Para usar Fast, edita el plan Lite y elige **Veo 3.1 Fast** como modelo de video (sección 16.2), después de agregarle el `proyecto` si usas una clave de API (sección 19.1). Cada video cuesta unos US$ 0.81 con Lite y unos US$ 1.61 con Fast (sección 19.7).
 
 ### 16.2 Crear o editar un plan
 
@@ -799,6 +855,7 @@ Cada plan se ve como una tarjeta con su nombre (y la etiqueta **Inactivo**, si l
 - **Un cambio rige para los videos nuevos.** Los videos ya creados conservan su plan y su modelo (RN-49, RN-54).
 - **Editar un plan afecta a todos los negocios que lo tienen:** cambian sus límites y sus modelos para los videos nuevos. Su monto mensual no cambia (se acuerda con cada negocio, sección 12).
 - **Un plan inactivo** no se ofrece al crear un negocio, al cambiar el plan ni en un beneficio, pero los negocios que ya lo tienen siguen con él.
+- **No se pueden borrar planes**, solo desactivarlos (desmarcando **Activo** al editarlos).
 
 **Errores posibles:** "Ya existe un plan con ese nombre.", "El modelo de texto debe ser un modelo de texto." (o de video) y el de modelo inactivo.
 
@@ -807,8 +864,6 @@ Cada plan se ve como una tarjeta con su nombre (y la etiqueta **Inactivo**, si l
 ---
 
 ## 17. Entrar como el negocio
-
-> *Captura pendiente: franja amarilla "Estás viendo AutoReel como …".*
 
 Regla RN-58 y ADR 0019. Sirve para **ver AutoReel tal como lo ve un cliente** y darle soporte, sin conocer su contraseña.
 
@@ -830,6 +885,8 @@ Regla RN-58 y ADR 0019. Sirve para **ver AutoReel tal como lo ve un cliente** y 
 
 **Lo que no cambia:** el **Último acceso** del negocio, su sesión (si el cliente está conectado, sigue conectado) y su contraseña.
 
+**También funciona con un negocio suspendido.** La suspensión solo le impide entrar al cliente: tú puedes entrar como el negocio para revisar sus datos o sus videos antes de reactivarlo.
+
 ### 17.3 Volver al panel
 
 Pulsa **Volver al panel** en la franja amarilla (dice "Volviendo…" mientras tanto). Vuelves al detalle de ese negocio con tu sesión normal de administrador.
@@ -847,7 +904,7 @@ Al terminar el chat de un negocio, AutoReel escribe la propuesta de su video (el
 
 ### 18.1 La clave
 
-Gemini usa la clave de **Google AI Studio** (secreto `autoreel/gemini`), la misma de los clips. Pégala en **Ajustes → Integraciones y claves** (sección 15.3) o escríbela en `GEMINI_API_KEY` del `.env`.
+Gemini usa la clave de **Google AI Studio** (secreto `autoreel/gemini`). Los clips del plan Lite usan otra clave, la de Google Cloud (sección 19.1). Pégala en **Ajustes → Integraciones y claves** (sección 15.3) o escríbela en `GEMINI_API_KEY` del `.env`.
 
 **Comprobar que funciona:** pulsa **Probar conexión** en el modelo **Gemini** (sección 15.4). En un video real, la propuesta llega a **Por revisar** en unos segundos y en la base de datos el video tiene `intentos_guion` de 1 a 3 y `motivo_error` vacío.
 
@@ -872,7 +929,7 @@ Gemini usa la clave de **Google AI Studio** (secreto `autoreel/gemini`), la mism
 - La tarea que escribe los guiones (`ProcesadorDeGuiones`) revisa cada **3 segundos** los videos en `GUION_PENDIENTE` cuya espera ya pasó. Ningún video queda esperando para siempre: a los 5 minutos de reintentos termina en `ERROR`.
 - **Qué hacer si ves avisos de integración del modelo Gemini:** pulsa **Probar conexión**, revisa la clave y la facturación de AI Studio, y avísale al negocio que reintente su propuesta.
 
-> **Ojo: con AI Studio, sin clave no hay ni propuesta ni clips.** Gemini y Gemini Omni Flash usan la misma clave. Sin ella, la propuesta queda en error y el botón **Crear mi video** queda desactivado (sección 19.5). *Desde el 2026-11-25 (`V11`)*, los clips del plan Lite usan Veo 3.1 Lite con la clave de Google Cloud: sin la clave de AI Studio no hay propuesta, y sin la de Google Cloud no hay clips.
+> **Ojo: se necesitan las dos claves.** Sin la clave de **Google AI Studio** no hay propuesta: queda en error tras 5 minutos de reintentos. Sin la de **Google Cloud** no hay clips: el botón **Crear mi video** queda desactivado (sección 19.5).
 
 En los videos creados antes del 2026-11-12, las columnas `video.guion_de_respaldo` y `video.motivo_respaldo` siguen guardadas (motivos `SIN_CREDENCIAL`, `CREDENCIAL_INVALIDA`, `CONFIGURACION_INVALIDA`, `PROVEEDOR_NO_DISPONIBLE`, `MODELO_INACTIVO`, `GUION_INVALIDO` o `PROCESO_INTERRUMPIDO`). Los videos nuevos siempre tienen `guion_de_respaldo = false`.
 
@@ -922,52 +979,72 @@ Son consultas de solo lectura. **No modifiques estas tablas a mano.**
 
 ---
 
-## 19. IA del video: Gemini Omni Flash, Veo y FFmpeg
+## 19. IA del video: Veo, Gemini Omni Flash y FFmpeg
 
-Cuando un negocio toca **"Crear mi video"**, AutoReel crea un clip corto para cada uno de los tres momentos con foto con el **modelo de video** de su plan, y luego **compone** el Reel final de 15 segundos con **FFmpeg** (textos, cierre con la marca y música). En el plan **Lite** el modelo es **Gemini Omni Flash** (`gemini-omni-1.2-flash`, adaptador `GEMINI_OMNI`), en Google AI Studio.
+Cuando un negocio toca **"Crear mi video"**, AutoReel crea un **clip con IA** para cada toma con foto, con el **modelo de video** de su plan, y luego **compone** el Reel final de 15 segundos con **FFmpeg** (textos, cierre con la marca y música). En el plan **Lite** el modelo es **Veo 3.1 Lite** (`veo-3.1-lite-generate-001`, adaptador `VEO`), en Google Cloud (sección 19.1).
 
-*Cambio del 2026-11-25 (ADR 0022):* el video tiene de 1 a 4 momentos con foto, según la estructura que eligió la IA, y cada clip pide la duración que necesita su momento (en Veo, 4, 6 u 8 s). Desde `V11`, **el modelo del plan Lite es Veo 3.1 Lite** (`veo-3.1-lite-generate-001`, adaptador `VEO`) en Google Cloud (sección 19.2); Gemini Omni Flash (19.1) queda activo, pero sin plan.
+**Cómo es hoy cada video** (ADR 0025): el paquete de nicho Pastelería tiene **un solo tipo de video**, "Historia con ambiente y movimiento" (estructura **Historia** y creatividad **Ambiente**). Cada video tiene:
+- **Dos tomas de 6 s**, cada una un clip de IA que parte de la foto del producto: la cámara lo muestra en un lugar bonito (la vitrina, una mesa junto a la ventana) y el producto hace un solo movimiento, sobre una pala para tortas.
+- **Un cierre de 3 s**, que arma FFmpeg sin IA: de fondo, la foto del local (o el último cuadro desenfocado) y, encima, el logo, el texto principal, el llamado a la acción en una píldora del color de la marca, la ubicación y el WhatsApp.
 
-### 19.1 Gemini Omni Flash (Google AI Studio; sin plan desde el 2026-11-25)
+Como Veo empieza cada clip con la foto casi quieta, la composición salta el primer segundo (`recorteInicialSegundos` 1.0, `V13`). Por eso, para cada toma de 6 s se le pide a Veo un clip de **8 s** (la duración más corta de `[4, 6, 8]` que cubre 6 + 1 s): **16 s de video por Reel**.
 
-- **Usa la misma clave** que el guion: la de Google AI Studio (sección 15.3). El proyecto de la clave necesita **facturación activa**, porque Omni no tiene plan gratuito.
-- **Costo:** unos **US$ 0.07 por segundo** a 720p. Cada clip pide 4 s, así que cuesta unos **US$ 0.28**, y los tres clips de un video, unos **US$ 0.84**. Si Omni informa cuántos segundos generó (sus tokens de video), el costo usa esos segundos.
-- **Parámetros del modelo** (`V7`): `relacionAspecto` 9:16, `resolucion` 720p, `duracionClipSegundos` 4, `tokensPorSegundo` 5792 y `segundoPlano` false.
-- **Cómo funciona:** AutoReel llama a la API de interacciones (`POST /v1beta/interactions`) en modo **síncrono**, el que documenta Google para Omni: la llamada devuelve el clip, y puede tardar minutos (tiempo de espera de 5 minutos, `autoreel.ia.omni`). Con `segundoPlano: true` en los parámetros usaría el modo en segundo plano, que Google no documenta para video.
-- **Limitaciones** (ADR 0017): Omni no admite prompt negativo ni temperatura (las prohibiciones van en la instrucción) y siempre genera audio, que se paga y se descarta. Por eso Veo queda listo como alternativa.
+*Historia:* desde el 2026-11-25 (ADR 0022, `V11`) el plan Lite usa Veo 3.1 Lite en lugar de Gemini Omni Flash (sección 19.2), que queda activo pero sin plan. Entre el ADR 0022 y el ADR 0025 la IA elegía entre varias estructuras (de 1 a 4 tomas); los videos de esa época conservan la suya.
 
-### 19.2 Veo y Gemini en Google Cloud
+### 19.1 Veo y Gemini en Google Cloud
 
-*Desde el 2026-11-25 (`V11`), Veo 3.1 Lite, Veo 3.1 Fast y Veo 3.1 están activos y Veo 3.1 Lite es el modelo de video del plan Lite;* Gemini (Google Cloud) sigue inactivo. Configura la clave de Google Cloud y el `proyecto` de Veo como se explica abajo; los dos Veo nuevos copiaron los parámetros que tenía Veo 3.1 Lite al aplicar `V11`, así que, si agregas el `proyecto` después, agrégalo también en ellos. Hasta esa fecha estaba **listo e inactivo**. Tiene más control (Veo 3.1 y Veo 3.1 Fast son estables en Google Cloud), pero la configuración es más trabajosa. Acepta dos credenciales: una **clave de API de Google Cloud** (la más simple, desde el 2026-11-14) o una **cuenta de servicio** en JSON.
+Los tres Veo (Veo 3.1 Lite, Veo 3.1 Fast y Veo 3.1) están **activos** y **Veo 3.1 Lite es el modelo de video del plan Lite**; Gemini (Google Cloud) está inactivo. Veo acepta dos credenciales, que se pegan en la tarjeta **Google Cloud (Vertex AI)**: una **clave de API de Google Cloud** (la más simple) o una **cuenta de servicio** en JSON. Las dos necesitan un proyecto de Google Cloud con la **facturación activa** y la API de **Vertex AI** activada.
 
 **Opción A, clave de API (recomendada):**
 
-1. En la consola, con el proyecto elegido y la API de **Vertex AI** activa, crea una clave de API (suele empezar con `AQ.`).
-2. Pégala en la tarjeta **Google Cloud (Vertex AI)** de **Ajustes → Integraciones y claves**.
-3. En el modelo **Veo 3.1 Lite**, edita los **Parámetros (JSON)** y agrega el ID de tu proyecto: `"proyecto": "tu-proyecto-123"` (lo ves arriba a la izquierda, en el selector de proyecto de la consola). No es secreto. Sin él, Veo responde que el proyecto no es válido; Gemini (Google Cloud) funciona aun sin él.
+1. En la consola de Google Cloud, con el proyecto elegido y la API de **Vertex AI** activa, crea una clave de API (suele empezar con `AQ.`).
+2. Pégala en la tarjeta **Google Cloud (Vertex AI)** de **Ajustes → Integraciones y claves** (sección 15.3).
+3. En el modelo **Veo 3.1 Lite**, pulsa **Editar** y agrega el ID de tu proyecto a los **Parámetros (JSON)**: `"proyecto": "tu-proyecto-123"` (lo ves arriba a la izquierda, en el selector de proyecto de la consola). No es secreto. Sin él, la prueba responde "El modelo está mal configurado. …". Si vas a usar **Veo 3.1 Fast** o **Veo 3.1**, agrégalo también en ellos. Gemini (Google Cloud) funciona aun sin él.
 4. Pulsa **Probar conexión**: consulta una tarea inexistente, así que no gasta. Si Google rechaza la clave o el proyecto, lo dice.
 
 **Opción B, cuenta de servicio:**
 
-**En la consola de Google Cloud:**
+En la consola de Google Cloud:
 
 1. Elige o crea un **proyecto** con la facturación activa.
 2. Activa la API de **Vertex AI** en ese proyecto.
-3. Crea una **cuenta de servicio** y dale permiso para usar Vertex AI (por ejemplo, el rol "Usuario de Vertex AI"). Revisa en la consola el rol exacto que pide Veo.
-4. En la cuenta de servicio, crea una **clave en formato JSON** y descárgala. El archivo trae `project_id`, `client_email` y `private_key`: AutoReel saca el proyecto del propio JSON.
+3. Crea una **cuenta de servicio** y dale permiso para usar Vertex AI (por ejemplo, el rol "Usuario de Vertex AI").
+4. En la cuenta de servicio, crea una **clave en formato JSON** y descárgala. El archivo trae `project_id`, `client_email` y `private_key`: AutoReel saca el proyecto del propio JSON, así que no hace falta el parámetro `proyecto`.
 
-**En AutoReel:**
+En AutoReel:
 
-1. Pega el JSON en la tarjeta **Google Cloud (Vertex AI)** de **Ajustes → Integraciones y claves** (sección 15.3). O guárdalo fuera de git (por ejemplo, en la carpeta `credenciales/` de la raíz) y escribe su ruta completa, con barras `/`, en `GOOGLE_CLOUD_CREDENCIAL_ARCHIVO` del `.env`; luego reinicia el backend.
-2. Pulsa **Probar conexión** en **Veo 3.1 Lite** y en **Gemini (Google Cloud)**, y actívalos.
-3. En **Ajustes → Planes**, edita el plan (por ejemplo, Lite) y elige esos modelos (sección 16.2).
-4. Si quieres, desactiva **Gemini** y **Gemini Omni Flash** cuando ningún plan los use.
+1. Pega el JSON completo en la tarjeta **Google Cloud (Vertex AI)** de **Ajustes → Integraciones y claves** (sección 15.3). O guárdalo fuera de git (por ejemplo, en la carpeta `credenciales/` de la raíz) y escribe su ruta completa, con barras `/`, en `GOOGLE_CLOUD_CREDENCIAL_ARCHIVO` del `.env`; luego reinicia el backend.
+2. Pulsa **Probar conexión** en **Veo 3.1 Lite**.
 
-Es un cambio de datos, sin programar. Los videos ya creados conservan su modelo (RN-54).
+**Cambiar de Veo.** Para probar Veo 3.1 Fast o Veo 3.1 en los videos, asígnalo al plan en **Ajustes → Planes** (sección 16.2). Es un cambio de datos, sin programar, y los videos ya creados conservan su modelo (RN-54). Para usar Gemini (Google Cloud) en el guion: pruébalo, actívalo y asígnalo al plan como modelo de texto.
 
-**Sobre Veo** (al 4 de noviembre de 2026): Veo 3.1 (`veo-3.1-generate-001`) y Veo 3.1 Fast (`veo-3.1-fast-generate-001`) son de disponibilidad general; **Veo 3.1 Lite** (`veo-3.1-lite-generate-001`) está en vista previa. Veo funciona solo en la región `us-central1`. Sus parámetros (`V6`) son: `region` `us-central1`, clips de 4 s, 9:16, 720p, sin audio y `ajuste` `crop`. Desde `V10` (2026-11-25) también `duracionesClip` `[4, 6, 8]`: cada momento pide la duración más corta que lo cubre (un momento de 3 o 4 s pide 4 s, uno de 6 s pide 6 y uno de 8 s pide 8), y FFmpeg recorta lo que sobra. Su precio por segundo (US$ 0.05 en la semilla) **no está confirmado** en la página oficial: ajústalo en **Editar** cuando lo confirmes.
+**Sobre Veo** (al 4 de noviembre de 2026): Veo 3.1 (`veo-3.1-generate-001`) y Veo 3.1 Fast (`veo-3.1-fast-generate-001`) son de disponibilidad general; **Veo 3.1 Lite** (`veo-3.1-lite-generate-001`) está en vista previa. Veo funciona solo en la región `us-central1`. Sus parámetros son:
 
-**Cómo funciona por dentro:** `TokenDeGoogle` firma un JWT con la `private_key` de la cuenta de servicio y lo cambia por un token de acceso en `oauth2.googleapis.com/token`. Veo envía cada foto con `predictLongRunning` y consulta el resultado con `fetchPredictOperation`. Gemini en Google Cloud usa el endpoint `global`.
+| Parámetro | Valor | Desde |
+|---|---|---|
+| `region` | `us-central1` | `V6` |
+| `duracionClipSegundos` | 4 | `V6` |
+| `relacionAspecto` | 9:16 | `V6` |
+| `resolucion` | 720p | `V6` |
+| `generarAudio` | false (sin audio) | `V6` |
+| `ajuste` | `crop` | `V6` |
+| `duracionesClip` | `[4, 6, 8]`: cada toma pide la duración más corta que la cubre, y FFmpeg recorta lo que sobra | `V10` |
+| `recorteInicialSegundos` | 1.0: la composición salta el primer segundo de cada clip | `V13` |
+| `proyecto` | El ID de tu proyecto; solo con una clave de API | Lo agregas tú |
+
+Su precio por segundo (US$ 0.05 para Veo 3.1 Lite en la semilla) **no está confirmado** en la página oficial: ajústalo en **Editar** cuando lo confirmes.
+
+**Cómo funciona por dentro:** con una cuenta de servicio, `TokenDeGoogle` firma un JWT con la `private_key` y lo cambia por un token de acceso en `oauth2.googleapis.com/token`; con una clave de API, la clave va en cada llamada. Veo envía cada foto con `predictLongRunning` y consulta el resultado con `fetchPredictOperation`. Gemini en Google Cloud usa el endpoint `global`.
+
+### 19.2 Gemini Omni Flash (Google AI Studio; sin plan desde el 2026-11-25)
+
+Fue el modelo de video del plan Lite entre `V7` y `V11`. Hoy está activo, pero ningún plan lo usa. Si lo asignas a un plan:
+
+- **Usa la misma clave** que el guion: la de Google AI Studio (sección 15.3). El proyecto de la clave necesita **facturación activa**, porque Omni no tiene plan gratuito.
+- **Costo:** unos **US$ 0.07 por segundo** a 720p. Cada clip pide 4 s, así que cuesta unos **US$ 0.28**. Si Omni informa cuántos segundos generó (sus tokens de video), el costo usa esos segundos.
+- **Parámetros del modelo** (`V7`): `relacionAspecto` 9:16, `resolucion` 720p, `duracionClipSegundos` 4, `tokensPorSegundo` 5792 y `segundoPlano` false.
+- **Cómo funciona:** AutoReel llama a la API de interacciones (`POST /v1beta/interactions`) en modo **síncrono**, el que documenta Google para Omni: la llamada devuelve el clip, y puede tardar minutos (tiempo de espera de 5 minutos, `autoreel.ia.omni`). Con `segundoPlano: true` en los parámetros usaría el modo en segundo plano, que Google no documenta para video.
+- **Limitaciones** (ADR 0017): Omni no admite prompt negativo ni temperatura (las prohibiciones van en la instrucción) y siempre genera audio, que se paga y se descarta. Por eso los clips se hacen con Veo.
 
 ### 19.3 Cómo se procesa un video
 
@@ -977,8 +1054,8 @@ La tarea `ProcesadorDeVideos` revisa cada **10 segundos** los videos en `GENERAN
 2. **Dos intentos por clip (RN-30).** Si un momento no consigue su clip en dos intentos (o pasan 10 minutos desde el envío sin el clip, o 20 minutos desde su último envío), **se queda sin clip**.
 3. **Sin respaldo sin IA** (decisión del 2026-11-06, CHANGELOG "Revisión del flujo del negocio"). Ya no se usa el acercamiento de FFmpeg en lugar del clip:
    - **En un video nuevo**, un momento sin clip deja el video en **Error** con el motivo "No pudimos crear los clips con IA. Te devolvimos el video del día; inténtalo de nuevo en un rato." Se **devuelve al negocio su video del día** (RN-27) y no se piden más clips. Los clips ya pedidos se cobran igual (RN-32).
-   - **En una regeneración** (o un cambio de foto en la revisión), se **conserva el clip anterior**, la regeneración **no se descuenta** y el negocio ve "No pudimos crear el clip nuevo. Dejamos el anterior y no se descontó la regeneración."
-4. **Composición.** Con los tres clips listos, FFmpeg arma el MP4 (1080×1920, 30 fps, H.264 y AAC, 15 s exactos) y el video queda **Listo** para que el negocio lo revise.
+   - **En una regeneración**, se **conserva el clip anterior**, la regeneración **no se descuenta** y el negocio ve "No pudimos crear el clip nuevo. Dejamos el anterior y no se descontó la regeneración."
+4. **Composición.** Con los clips listos (hoy, dos), FFmpeg arma el MP4 (1080×1920, 30 fps, H.264 y AAC, 15 s exactos) y el video queda **Listo** para que el negocio lo revise.
 5. **Si la composición falla dos veces** en un video nuevo, el video pasa a **Error** con el motivo "No pudimos armar el video. Te devolvimos el video del día." y se le devuelve el video del día, en el día de Lima del error (RN-27). Si falla al recomponer un cambio de la revisión, el video vuelve a **Listo** con su versión anterior.
 
 En la revisión, el negocio puede pedir otro clip para un momento (**3 regeneraciones por video** en Lite, RN-28). Cambiar un texto o el precio solo recompone y no gasta nada (RN-29).
@@ -991,16 +1068,17 @@ La composición ejecuta **FFmpeg** como programa externo. Sin FFmpeg no se puede
 - **`FFMPEG_PATH`** (en el `.env`): déjala en `ffmpeg` si FFmpeg está en el `PATH`; si no, pon la ruta completa al ejecutable, con barras `/` (en Windows, el `ffmpeg.exe` de la carpeta `bin` de la instalación de winget).
 - **Al arrancar**, el backend registra la versión: "FFmpeg disponible: ffmpeg version …". Si no lo encuentra, registra "No se encontró FFmpeg en '…'; los videos no se podrán componer". Arranca igual, pero cada video nuevo terminará en **Error** (con el video del día devuelto) hasta que lo corrijas y reinicies.
 - Cada composición tiene un tope de **2 minutos** y trabaja en una carpeta temporal que se borra al terminar (`autoreel.ffmpeg` en `application.yml`).
-- **En el CI**, el job del backend corre en `ubuntu-24.04` e instala FFmpeg con `apt`. **En producción** irá en la imagen Docker del backend **(pendiente, fase 8)**. *Cambio del 2026-11-25:* ya no hay CI (ADR 0023): las pruebas con FFmpeg corren en tu PC con `./mvnw verify`. En AWS, FFmpeg 7.1 va dentro de la imagen Docker del backend (ADR 0027); no hay que definir `FFMPEG_PATH`.
+- **Pruebas:** no hay CI (ADR 0023). Las pruebas que usan FFmpeg corren en tu PC con `mvnw verify`, así que también necesitan FFmpeg instalado.
+- **Si se vuelve a desplegar en AWS** (ADR 0027), FFmpeg 7.1 va dentro de la imagen Docker del backend y no hay que definir `FFMPEG_PATH`.
 
 **Música y tipografías.** La música sale de la tabla `pista_musical`, que el paquete de nicho llena al arrancar desde `nichos/pasteleria/musica.json` (el registro muestra "Pista de música registrada: …"). Hoy hay **tres pistas de relleno**, una por estilo (casero, elegante, divertido); la música real con licencia comercial está pendiente (P-02). Las tipografías son de Google Fonts con licencia OFL, una por estilo: Nunito, Playfair Display y Fredoka (P-05). Cada video guarda su pista para que una recomposición use la misma.
 
 ### 19.5 Sin modelo de video disponible
 
-El modelo de video está **disponible** cuando está activo, su adaptador existe en el código y su clave está configurada (en Ajustes o en el `.env`). Si no lo está (por ejemplo, sin la clave de AI Studio):
+El modelo de video está **disponible** cuando está activo, su adaptador existe en el código y su clave está configurada (en Ajustes o en el `.env`). Si no lo está (por ejemplo, sin la clave de Google Cloud, en el plan Lite):
 
 - En la propuesta, el botón **Crear mi video** queda **desactivado**, con el texto "Por ahora no podemos crear clips con IA. Inténtalo en un rato: tu propuesta queda guardada." No se usa el video del día.
-- En la revisión de un video ya creado, no aparecen **Regenerar este plano** ni **Cambiar foto**. El negocio puede editar los textos y el precio, aprobar y descargar.
+- En la revisión de un video ya creado, al editar un momento no aparece **Regenerar plano (te quedan N)**; en su lugar dice "Por ahora no podemos crear clips con IA. Inténtalo en un rato." El negocio puede editar los textos y el precio, aprobar y descargar.
 - Si se intenta por la API, responde `IA_NO_DISPONIBLE`: "Por ahora no podemos crear clips con IA. Inténtalo en un rato; mientras tanto puedes editar los textos."
 
 "Disponible" no comprueba que la clave **funcione**. Con una clave configurada pero inválida, el video se intenta, falla, pasa a **Error** y devuelve el video del día. Usa **Probar conexión** (sección 15.4) para descartarlo.
@@ -1025,7 +1103,7 @@ El modelo de video está **disponible** cuando está activo, su adaptador existe
 Igual que en el guion (sección 18.3), las fallas del modelo de video llegan a la **campana** (una por modelo y por día) y al **registro del backend**, en nivel **ERROR**, sin la clave:
 
 ```text
-ERROR ... AvisoDeIntegracionEnPanel : Integración con error: modelo Gemini Omni Flash (GEMINI_OMNI), CONFIGURACION_INVALIDA: No hay credencial configurada para autoreel/gemini
+ERROR ... AvisoDeIntegracionEnPanel : Integración con error: modelo Veo 3.1 Lite (VEO), CONFIGURACION_INVALIDA: No hay credencial configurada para autoreel/google-cloud
 ```
 
 Busca también "No se pudo avanzar la generación del video", "No se pudo componer el video" y "Falla al generar el plano", que deja la tarea programada si algo falla de forma inesperada.
@@ -1039,11 +1117,19 @@ Cada clip que el proveedor entrega **se registra como costo** (RN-32), y tambié
 | `negocio_id`, `video_id` | El negocio y el video |
 | `proveedor` | `GOOGLE` |
 | `concepto` | `CLIP` |
-| `cantidad` | Los segundos generados: los que informa el proveedor, si los informa, o los pedidos (**4**, `duracionClipSegundos`; desde el 2026-11-25, con Veo, 4, 6 u 8 según el momento) |
-| `costo_usd` | `cantidad` × costo de referencia del modelo por segundo: con Gemini Omni Flash (**US$ 0.07**), unos **US$ 0.28 por clip**; con Veo 3.1 Lite (**US$ 0.05**), US$ 0.20 un clip de 4 s, US$ 0.30 uno de 6 s y US$ 0.40 uno de 8 s |
+| `cantidad` | Los segundos generados: los que informa el proveedor, si los informa, o los pedidos (con Veo, hoy **8 s** por clip; con Gemini Omni Flash, 4 s) |
+| `costo_usd` | `cantidad` × costo de referencia del modelo por segundo: con Veo 3.1 Lite (**US$ 0.05**), **US$ 0.40** un clip de 8 s; con Gemini Omni Flash (US$ 0.07), unos US$ 0.28 un clip de 4 s |
 | `fecha_hora` | Momento en que se registró (UTC) |
 
-El mismo costo se suma en `video.costo_estimado`. Los tres clips de un video cuestan unos **US$ 0.84** y cada regeneración que entrega clip, unos US$ 0.28 más. *Desde el 2026-11-25 (ADR 0022)*, con Veo 3.1 Lite, los clips de un video cuestan según la estructura que eligió la IA: **US$ 0.80** la Rápida (4 clips de 4 s), **US$ 0.60** la Clásica (3 de 4 s) y la Historia (2 de 6 s) y **US$ 0.40** el Plano único (1 de 8 s). Con Veo 3.1 Fast, el doble; con Veo 3.1, ocho veces más. Las tareas que fallan sin enviarse y las que el proveedor termina sin clip no se registran.
+El mismo costo se suma en `video.costo_estimado`. **Costo aproximado de un video hoy** (dos clips de 8 s más el guion de US$ 0.01):
+
+| Modelo de video | Clips (16 s) | Cada regeneración que entrega clip | Video completo (clips + guion) |
+|---|---|---|---|
+| Veo 3.1 Lite (plan Lite) | US$ 0.80 | US$ 0.40 | Unos US$ 0.81 |
+| Veo 3.1 Fast | US$ 1.60 | US$ 0.80 | Unos US$ 1.61 |
+| Veo 3.1 | US$ 6.40 | US$ 3.20 | Unos US$ 6.41 |
+
+Son estimaciones con el costo de referencia de la semilla (ajústalo con la factura real, sección 15.4). Si el guion necesitó varios intentos, o el negocio pidió correcciones de una toma, cada respuesta de Gemini suma US$ 0.01. Las tareas que fallan sin enviarse y las que el proveedor termina sin clip no se registran.
 
 Se ven en la página **Costos** (sección 14) y en el detalle del negocio (sección 7). Para revisar un caso puntual en desarrollo:
 
@@ -1073,7 +1159,7 @@ Lo crea la clase `DatosDeEjemplo` (`com.autoreel.compartido.datos`, `@Profile("d
 | `DEMO_NEGOCIO_EMAIL` | `autoreel.demo.correo` | Correo del usuario del negocio de ejemplo. En `.env.example`: `dulce.encanto@autoreel.local`. |
 | `DEMO_NEGOCIO_PASSWORD` | `autoreel.demo.contrasena` | Su contraseña **propia** (no temporal). Debe cumplir RN-04: entre 8 y 64 caracteres, con al menos una letra y un número. |
 
-Requisitos: Postgres y **SeaweedFS** levantados con `docker compose up -d`, porque el logo y las fotos se suben al almacenamiento como cualquier otra imagen. Para que cree videos, además, la clave de Google AI Studio (sección 15.3) y FFmpeg (sección 19.4).
+Requisitos: Postgres y **SeaweedFS** levantados con `docker compose up -d`, porque el logo y las fotos se suben al almacenamiento como cualquier otra imagen. Para que cree videos, además, las dos claves de Google (sección 15.3: la de AI Studio para el guion y la de Google Cloud, con el `proyecto` en Veo 3.1 Lite si es una clave de API, para los clips) y FFmpeg (sección 19.4).
 
 ### 20.2 Qué crea
 
@@ -1135,7 +1221,7 @@ Todas las respuestas de error de la API tienen la forma `{"codigo": "...", "mens
 | `PAGO_FECHA_FUTURA` | La fecha del pago no puede ser posterior a hoy. | Registrar pago | Corrige la fecha. |
 | `BENEFICIO_MISMO_PLAN`, `BENEFICIO_VIGENTE` y `DATOS_INVALIDOS` (usos fuera de 1 a 30) | Ver la sección 13.3. Hasta el 2026-11-25 también `BENEFICIO_MUY_LARGO`, `BENEFICIO_FECHAS_INVALIDAS` y `BENEFICIO_CRUZADO`. | Otorgar beneficio | Corrige el plan o los usos, o termina el beneficio vigente. |
 | `BENEFICIO_AGOTADO`, `BENEFICIO_TERMINADO` | Este video se creó con un beneficio que ya se usó por completo (o que ya terminó). Descártalo y crea otro con tu plan. | El negocio, al aprobar una propuesta | Explícale que cree otro video; usará su plan. |
-| `ARCHIVO_INVALIDO`, `TIPO_NO_PERMITIDO`, `ARCHIVO_DEMASIADO_GRANDE` | Ver la sección 11.3. | Registrar pago con comprobante | Sube otra imagen (JPG, PNG o WebP de hasta 5 MB). |
+| `ARCHIVO_INVALIDO`, `TIPO_NO_PERMITIDO`, `ARCHIVO_DEMASIADO_GRANDE` | Ver el final de la sección 11.3 (incluye "El comprobante no corresponde a este negocio. Vuelve a subirlo."). | Registrar pago con comprobante | Sube otra imagen (JPG, PNG o WebP de hasta 5 MB). |
 | `PLAN_YA_EXISTE` | Ya existe un plan con ese nombre. | Crear o editar plan | Usa otro nombre. |
 | `MODELO_INVALIDO`, `MODELO_INACTIVO` | El modelo de texto debe ser un modelo de texto. / El modelo *X* está inactivo. Actívalo en Integraciones antes de asignarlo. | Crear o editar plan | Elige otro modelo o actívalo. |
 | `SIN_CREDENCIAL` | Configura la credencial *clave* antes de activar el modelo. | Activar un modelo | Pega la clave (sección 15.3). |
@@ -1143,38 +1229,36 @@ Todas las respuestas de error de la API tienen la forma `{"codigo": "...", "mens
 | `MODELO_YA_EXISTE` | Ya existe un modelo con ese adaptador e identificador. | Agregar o editar modelo | Edita el modelo que ya existe. |
 | `ADAPTADOR_INEXISTENTE` | El adaptador *X* no existe para … | Agregar o editar modelo | Elige un adaptador de la lista. |
 | `CREDENCIAL_INVALIDA` | La credencial parece un JSON pero no es válido. Pega el archivo completo de la cuenta de servicio. | Pegar una clave | Pega el JSON completo. |
+| `NO_ENCONTRADO` | Ningún modelo usa la credencial *X*. | Pegar una clave | Solo se pueden guardar claves que use algún modelo (`autoreel/gemini` o `autoreel/google-cloud`). |
+| `MES_INVALIDO` | El mes debe tener el formato AAAA-MM. | Costos (API) | Elige el mes con el selector de la página. |
 | `ACCION_NO_PERMITIDA_COMO_ADMINISTRADOR` | Mientras ves el negocio como administrador no puedes cambiar su contraseña. Usa "Reiniciar contraseña" en el panel. (Desde el 2026-11-25, también "…no puedes pedir una contraseña temporal…".) | Dentro de un negocio | Vuelve al panel y reinicia su contraseña. Dentro de un negocio no aparece **¿Olvidaste tu contraseña?**. |
-| `NO_AUTENTICADO` | Tu sesión no está activa. Inicia sesión para continuar. | Cualquier pantalla | La sesión venció (8 horas) o se cerró: vuelve a entrar. |
+| `NO_AUTENTICADO` | Tu sesión no está activa. Inicia sesión para continuar. | Ninguna: este mensaje solo lo devuelve la API | La sesión venció (8 horas) o se cerró. La pantalla no lo muestra: te lleva a **Inicia sesión** sin mensaje. Vuelve a entrar. |
 | `ACCESO_DENEGADO` | No tienes permiso para acceder a esta sección. | API | Un usuario intentó entrar a una sección que no le corresponde (o estás dentro de un negocio). |
 | `CSRF_INVALIDO` | Tu sesión de seguridad expiró. Recarga la página e inténtalo de nuevo. | Acciones que modifican datos | Recarga la página. |
 | `DATOS_INVALIDOS` | El mensaje del campo que falla, por ejemplo "El monto mensual debe ser mayor que cero." | Formularios | Corrige el campo indicado. |
 | `NO_ENCONTRADO` | No encontramos ese negocio. (o ese plan, ese modelo, esa notificación) | Detalle y acciones | El dato no existe: vuelve a la lista. |
 | `ERROR_INTERNO` | Ocurrió un error inesperado. Inténtalo de nuevo en unos minutos. | Cualquier pantalla | Reintenta. Si persiste, revisa el registro del backend. |
 
-Los errores que ven los negocios al completar su perfil, subir imágenes o guardar productos (`PERFIL_INCOMPLETO`, `RESPUESTA_INVALIDA`, `FOTO_RESOLUCION_INSUFICIENTE`, `LOGO_DEBE_SER_PNG`, `PRODUCTO_NOMBRE_INVALIDO`, etc.) están explicados para el cliente en la sección 10 de `docs/manual-negocio.md`, y con su código en `docs/api.md`. Los de la propuesta del video (`TEXTO_MUY_LARGO`, `PALABRA_PROHIBIDA`, `PRECIO_MUY_LARGO`, `VIDEO_NO_EDITABLE`, `VIDEOS_DEL_DIA_AGOTADOS`, `IA_NO_DISPONIBLE`, etc.) están en la sección 12.10 del mismo manual, y los de la revisión del video (`SIN_REGENERACIONES`, `IA_NO_DISPONIBLE`, `VIDEO_NO_DISPONIBLE` y, desde el 2026-11-25, `CORRECCION_NO_DISPONIBLE` y `CORRECCIONES_MUY_LARGAS`), en la sección 13.10. Sirven para orientar a un cliente que pide ayuda.
+Los errores que ven los negocios al completar su perfil, subir imágenes o guardar productos (`PERFIL_INCOMPLETO`, `RESPUESTA_INVALIDA`, `IMAGEN_DEMASIADO_GRANDE`, `IMAGEN_ANIMADA`, `LOGO_DEBE_SER_PNG`, `PRODUCTO_NOMBRE_INVALIDO`, etc.) están explicados para el cliente en la sección 10 del [manual del negocio](manual-negocio.md), y con su código en [`proyecto/api.md`](proyecto/api.md). Los de la propuesta del video (`TEXTO_MUY_LARGO`, `PALABRA_PROHIBIDA`, `PRECIO_MUY_LARGO`, `VIDEO_NO_EDITABLE`, `VIDEOS_DEL_DIA_AGOTADOS`, `IA_NO_DISPONIBLE`, etc.) están en la sección 12.10 del mismo manual, y los de la revisión del video (`SIN_REGENERACIONES`, `IA_NO_DISPONIBLE`, `VIDEO_NO_DISPONIBLE` y, desde el 2026-11-25, `CORRECCION_NO_DISPONIBLE` y `CORRECCIONES_MUY_LARGAS`), en la sección 13.10. Sirven para orientar a un cliente que pide ayuda.
 
 ---
 
-## 22. Pendientes: Instagram y despliegue
-
-Lo que sigue **todavía no existe en el código** (plan de desarrollo, sección 9).
+## 22. Fuera del MVP y referencia de despliegue
 
 ### 22.1 Publicación en Instagram (fuera del MVP, fase 6)
 
-*Desde el 2026-11-25 (ADR 0026), la publicación en Instagram queda **fuera del MVP**:* el negocio ya no ve Instagram en Ajustes, descarga su video y lo sube a mano. Si se retoma:
+*Desde el 2026-11-25 ([ADR 0026](proyecto/decisiones/0026-edicion-con-correcciones-y-mejoras-del-admin.md)), la publicación en Instagram queda **fuera del MVP** y **no existe en el código**:* el negocio no ve Instagram en Ajustes, **descarga su video MP4** y lo sube a Instagram él mismo. Si algún día se retoma (plan de desarrollo, sección 9):
 
 - El negocio conectará su cuenta profesional de Instagram desde Ajustes y podrá **publicar ahora** o **programar** su video aprobado (RF-27 a RF-29).
 - Los tokens de Instagram se guardarán cifrados y el administrador nunca los verá (RN-39).
-- En el detalle del negocio aparecerán los estados **Programado** y **Publicado**.
-- Hoy el negocio **descarga** su video y lo sube a Instagram a mano.
+- En el detalle del negocio, los videos podrán llegar a los estados **Programado** y **Publicado** (el panel ya sabe mostrarlos).
 
-### 22.2 Despliegue en AWS (hecho en la fase 8, ADR 0027)
+### 22.2 Despliegue en AWS (hecho en la fase 8 y borrado el 2026-11-28)
 
-- La dirección de producción es **`https://autoreel.sapps.lat`**: el panel se abre en `https://autoreel.sapps.lat/login`, y es también el `APP_URL` del enlace que se entrega a cada negocio. *Cambio del 2026-11-25 (ADR 0027):* se iba a usar CloudFront; ahora el backend sirve el frontend detrás de un Application Load Balancer con HTTPS.
-- **Entras con el mismo administrador de tu PC** (mismo correo y contraseña): para la demostración se copiaron a AWS la base de datos y los archivos locales (sección 1.2).
-- Las claves que pegues en Ajustes se guardan en **AWS Secrets Manager** en lugar del archivo `credenciales/secretos-del-panel.json`.
-- FFmpeg 7.1 va en la imagen Docker del backend.
-- Publicar una versión nueva, volver atrás, revisar los registros (en Docker, en la instancia) y apagar todo después de la demostración: `docs/despliegue-aws.md`.
+- **Qué se hizo:** en la fase 8 (PR #30, [ADR 0027](proyecto/decisiones/0027-despliegue-minimo-en-aws.md)) AutoReel se desplegó en AWS el 2026-11-25, en `https://autoreel.sapps.lat`, para la demostración del 2026-11-26. El backend servía el panel y la API detrás de un balanceador con HTTPS; la base de datos local y los archivos se copiaron a AWS, así que el administrador era el mismo de la PC.
+- **Estado actual:** **todos los recursos de AWS se borraron el 2026-11-28** para no generar costos. Esa dirección ya no existe y hoy AutoReel solo se usa **en local** (sección 1.3).
+- **Qué se conserva en el repositorio:** el perfil `aws` del backend (`application-aws.yml`) y la carpeta `deploy/`, solo como referencia para volver a desplegar. La guía completa está en [`proyecto/despliegue-aws.md`](proyecto/despliegue-aws.md).
+- **Diferencias si se vuelve a desplegar:** las claves que pegues en Ajustes se guardan en **AWS Secrets Manager** en lugar del archivo `credenciales/secretos-del-panel.json` (sección 15.3), y FFmpeg 7.1 va dentro de la imagen Docker del backend (sección 19.4).
 
 ### 22.3 Otros pendientes
 
@@ -1182,3 +1266,4 @@ Lo que sigue **todavía no existe en el código** (plan de desarrollo, sección 
 - **P-02:** música con licencia comercial (hoy, tres pistas de relleno).
 - Confirmar el precio por segundo de Veo 3.1 Lite en la página oficial de Google Cloud.
 - Pantalla para que el administrador cambie su propia contraseña (hoy solo por la API, sección 1.2).
+- Capturas de pantalla del panel para este manual.

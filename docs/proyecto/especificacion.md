@@ -4,6 +4,8 @@
 
 Plataforma web que permite a negocios pequeños, sin conocimientos de marketing, crear en pocos minutos un Reel de 15 segundos de sus productos a partir de sus propias fotos, con Inteligencia Artificial, y publicarlo directamente en Instagram.
 
+*Cambio del 2026-11-28:* así se planteó la visión original. En el MVP entregado, la publicación en Instagram quedó fuera (ADR 0026): el negocio descarga el video MP4 y lo sube a Instagram por su cuenta, con la descripción y los hashtags que la IA le propone en el storyboard.
+
 Cada rubro de negocio se atiende con un **paquete de nicho** propio. **El MVP incluye un solo nicho: pastelerías y postres.** Después se agregarán cafeterías, otros negocios de comida y, si se decide, florerías.
 
 El MVP es parte de un curso universitario, pero la plataforma está pensada para convertirse en un negocio real con clientes. Por eso este documento prioriza una arquitectura que pueda crecer, sin sacrificar la simplicidad del primer lanzamiento.
@@ -676,6 +678,8 @@ stateDiagram-v2
 
 En el MVP, una sola integración con la API de Gemini, con una sola clave, cubre los dos modelos.
 
+*Cambio del 2026-11-28 (estado final, por los ADR 0015, 0017 y 0022):* Veo ya no está en la API de Gemini, así que hacen falta **dos credenciales de Google**: la clave de Google AI Studio para el guion con Gemini y la de Google Cloud (Vertex AI) para los clips con Veo: el JSON de una cuenta de servicio o una clave de API de Google Cloud con el ID del proyecto en los parámetros del modelo.
+
 **Veo (video).** 
 Se usa en modo imagen a video. Veo 3.1 Lite cuesta 0,05 dólares por segundo a 720p, y Veo 3.1 Fast entre 0,10 y 0,12 dólares por segundo. La generación es asíncrona: se crea la tarea, se consulta su estado y se descarga el clip. *Cambio del 2026-11-25 (ADR 0022, `V11`):* hay tres modelos de Veo registrados en Google Cloud, con la misma configuración (720p, 9:16, sin audio, clips de 4, 6 u 8 s): **Veo 3.1 Lite** (`veo-3.1-lite-generate-001`, el del plan Lite), **Veo 3.1 Fast** (`veo-3.1-fast-generate-001`, costo de referencia 0,10 dólares por segundo) y **Veo 3.1** (`veo-3.1-generate-001`, 0,40 dólares por segundo). Los costos de Fast y estándar son conservadores (con audio) y se ajustan desde el panel con la factura real.
 
@@ -714,7 +718,9 @@ Genera el guion en formato JSON. El costo por guion es de unos pocos centavos. M
 - **Secrets Manager:** `autoreel/app` (lo carga `SecretosDeArranque` al arrancar) y las claves de IA (`SecretosDeAws`).
 - **Registros:** en Docker, en la instancia (sin CloudWatch Logs).
 
-Detalle en `docs/despliegue-aws.md`.
+Detalle en `docs/proyecto/despliegue-aws.md`.
+
+*Cambio del 2026-11-28:* AutoReel corrió en `https://autoreel.sapps.lat` para la demostración del 2026-11-26. Después de la presentación, el 2026-11-28, se borraron todos los recursos de AWS para no generar costos; la dirección ya no responde. El código del despliegue y la guía se conservan como referencia para volver a desplegar.
 
 ### 11.5 Integraciones administrables
 
@@ -870,7 +876,7 @@ Todas las respuestas de error tienen la forma `{"codigo": "...", "mensaje": "...
 Con 3 clips de 4 segundos (12 segundos de IA):
 
 - **Veo 3.1 Lite:** 12 × 0,05 = **0,60 dólares**.
-- **Gemini Omni Flash a 720p (el del plan Lite desde el 2026-11-05):** 12 × 0,07 ≈ **0,84 dólares**.
+- **Gemini Omni Flash a 720p (el del plan Lite desde el 2026-11-05 hasta `V11`, el 2026-11-25; hoy, Veo 3.1 Lite):** 12 × 0,07 ≈ **0,84 dólares**.
 - **Veo 3.1 Fast a 1080p:** 12 × 0,12 = **1,44 dólares**.
 - A eso se suman el guion (centavos), la composición con FFmpeg (sin costo por video) y las regeneraciones.
 
@@ -905,7 +911,7 @@ Con el plan Pro creado, el administrador también podrá ofrecerlo como **benefi
 ## 16. Datos iniciales
 
 - Un **administrador**, con correo y contraseña definidos por variables de entorno.
-- Los **modelos de IA** (migraciones V2 y V7): Gemini (texto, `GEMINI`) y Gemini Omni Flash (video, `GEMINI_OMNI`), activos con el secreto `autoreel/gemini`; Gemini en Google Cloud (`GEMINI_CLOUD`) y Veo 3.1 Lite (`VEO`), inactivos con el secreto `autoreel/google-cloud`. *Cambio del 2026-11-25 (ADR 0022):* `V10` agrega a Veo el parámetro `duracionesClip` (4, 6 y 8 s), y `V11` activa Veo 3.1 Lite, lo pone en el plan Lite y agrega, activos y con su misma configuración, Veo 3.1 Fast y Veo 3.1.
+- Los **modelos de IA** (migraciones V2 y V7): Gemini (texto, `GEMINI`) y Gemini Omni Flash (video, `GEMINI_OMNI`), activos con el secreto `autoreel/gemini`; Gemini en Google Cloud (`GEMINI_CLOUD`) y Veo 3.1 Lite (`VEO`), inactivos con el secreto `autoreel/google-cloud`. *Cambio del 2026-11-25 (ADR 0022):* `V10` agrega a Veo el parámetro `duracionesClip` (4, 6 y 8 s), y `V11` activa Veo 3.1 Lite, lo pone en el plan Lite y agrega, activos y con su misma configuración, Veo 3.1 Fast y Veo 3.1. *Estado final (2026-11-28), en una instalación nueva:* Gemini (AI Studio) para el texto y Veo 3.1 Lite (Google Cloud) para el video, en el plan Lite; Veo 3.1 Fast, Veo 3.1 y Gemini Omni Flash, activos y sin plan; Gemini (Google Cloud), inactivo.
 - El **plan Lite** de la sección 15.2.
 - Una **biblioteca de música** con al menos tres pistas libres de derechos por estilo (casero, elegante y divertido), con su licencia registrada.
 - En el perfil de desarrollo, un **negocio de ejemplo** ("Pastelería Dulce Encanto", Miraflores) con su perfil completo y tres productos con fotos.
@@ -1032,7 +1038,7 @@ Las fases 1 a 5 son el corazón del MVP: con ellas, una pastelería ya puede cre
 
 - Registro público, pagos en línea y emisión de comprobantes (el cobro es manual).
 - Planes distintos de Lite (el sistema queda preparado, pero no se crean en el MVP).
-- Escribir las credenciales de los proveedores desde el panel.
+- Escribir las credenciales de los proveedores desde el panel. *Hecho en la fase 7 (ADR 0018):* las claves se pegan en Ajustes → Integraciones y claves y se guardan fuera de la base de datos.
 - Publicación en Facebook (RF-30).
 - Opciones de producción personalizables, voz en off y personas (sección 8.6).
 - Otros nichos.
@@ -1040,6 +1046,7 @@ Las fases 1 a 5 son el corazón del MVP: con ellas, una pastelería ya puede cre
 - Aplicación móvil nativa.
 - Correos automáticos de bienvenida o de recuperación de contraseña. *Desde el 2026-11-25 (ADR 0026)*, el negocio pide una contraseña temporal desde Ajustes y el administrador recibe el aviso en la campana (RF-04, RF-15).
 - **Publicación en Instagram** (RF-27 a RF-29, sección 11.3, `/api/instagram/**` y `POST /api/videos/{id}/publicar`), por decisión del usuario del 2026-11-25 (ADR 0026): el negocio descarga su video y lo sube a mano. Queda como trabajo futuro (fase 6).
+- **Despliegue permanente en la nube.** *Cambio del 2026-11-28:* el despliegue en AWS de la fase 8 fue solo para la demostración y sus recursos se borraron; AutoReel se usa en local siguiendo el `README.md`.
 
 ---
 
@@ -1057,18 +1064,25 @@ Las fases 1 a 5 son el corazón del MVP: con ellas, una pastelería ya puede cre
 
 El repositorio mantiene esta documentación, que se crea en la fase 1 y se actualiza al terminar cada fase:
 
-- **`README.md`:** qué es AutoReel, tecnologías, requisitos, cómo ejecutar el backend y el frontend en local con Docker Compose, cuentas de prueba y enlaces al resto de la documentación.
+*Cambio del 2026-11-28:* `docs/` se reorganizó. En `docs/` queda la documentación de **uso** (`README.md`, `funcionalidades.md` y los dos manuales); el resto pasó a `docs/proyecto/`. `CLAUDE.md` es local y no se versiona (ADR 0008).
+
+- **`README.md`:** qué es AutoReel, tecnologías, requisitos, cómo ejecutar el backend y el frontend en local con Docker Compose, cuentas de prueba y enlaces al resto de la documentación. *Desde el 2026-11-28*, es una guía paso a paso para instalar y usar AutoReel en una PC con Windows.
+- **`docs/README.md`:** índice de la documentación.
+- **`docs/proyecto/README.md`:** índice de la documentación del proyecto, con la guía de lectura (por ejemplo, para el informe).
+- **`docs/funcionalidades.md`:** las funcionalidades del software, explicadas para quien lo usa.
+- **`docs/proyecto/resumen-del-proyecto.md`:** resumen del proyecto completo (problema, solución, alcance, arquitectura, tecnologías y resultados), como base para el informe.
+- **`docs/proyecto/contexto-vision.md`** y **`docs/proyecto/plan-de-desarrollo.md`**, con los planes de las fases 2 a 5 (`docs/proyecto/plan-fase-N.md`).
 - **`CLAUDE.md`:** las reglas de trabajo de la sección 0, para que cada sesión de Claude Code las respete.
 - **`.env.example`:** todas las variables de entorno necesarias, con valores de ejemplo y sin credenciales reales.
-- **`docs/especificacion.md`:** este documento.
-- **`docs/arquitectura.md`:** módulos, capas, puertos y adaptadores, fábrica de proveedores y procesador de tareas, con diagramas Mermaid.
-- **`docs/modelo-de-datos.md`:** diagrama entidad-relación en Mermaid y descripción de cada tabla, actualizado con cada migración de Flyway.
-- **`docs/decisiones/`:** un registro de decisiones de arquitectura (ADR) por cada decisión importante, con contexto, decisión y consecuencias. Como mínimo: API REST con React, monolito modular, dos modelos de IA con plantilla fija para el video, tareas en base de datos en lugar de colas, y credenciales en Secrets Manager.
-- **`docs/api.md`:** cómo acceder a la documentación OpenAPI que genera springdoc, y cómo autenticarse para probarla.
-- **`docs/guias/nuevo-nicho.md`:** paso a paso para crear un paquete de nicho nuevo.
-- **`docs/guias/nuevo-proveedor-ia.md`:** paso a paso para agregar un modelo de un proveedor existente desde el panel, y para programar el adaptador de un proveedor nuevo.
-- **`docs/despliegue-aws.md`:** recursos de AWS, configuración de secretos, despliegue, actualización y vuelta atrás.
+- **`docs/proyecto/especificacion.md`:** este documento.
+- **`docs/proyecto/arquitectura.md`:** módulos, capas, puertos y adaptadores, fábrica de proveedores y procesador de tareas, con diagramas Mermaid.
+- **`docs/proyecto/modelo-de-datos.md`:** diagrama entidad-relación en Mermaid y descripción de cada tabla, actualizado con cada migración de Flyway.
+- **`docs/proyecto/decisiones/`:** un registro de decisiones de arquitectura (ADR) por cada decisión importante, con contexto, decisión y consecuencias. Como mínimo: API REST con React, monolito modular, dos modelos de IA con plantilla fija para el video, tareas en base de datos en lugar de colas, y credenciales en Secrets Manager.
+- **`docs/proyecto/api.md`:** cómo acceder a la documentación OpenAPI que genera springdoc, y cómo autenticarse para probarla.
+- **`docs/proyecto/guias/nuevo-nicho.md`:** paso a paso para crear un paquete de nicho nuevo.
+- **`docs/proyecto/guias/nuevo-proveedor-ia.md`:** paso a paso para agregar un modelo de un proveedor existente desde el panel, y para programar el adaptador de un proveedor nuevo.
+- **`docs/proyecto/despliegue-aws.md`:** recursos de AWS, configuración de secretos, despliegue, actualización y vuelta atrás. *Desde el 2026-11-28*, solo como referencia: los recursos se borraron.
 - **`docs/manual-administrador.md`:** cómo crear negocios, registrar pagos, atender notificaciones, gestionar planes e integraciones y otorgar beneficios.
-- **`docs/manual-negocio.md`:** guía sencilla, con capturas, para el usuario del negocio: primer ingreso, onboarding, catálogo, cómo tomar buenas fotos, crear un video y publicarlo.
+- **`docs/manual-negocio.md`:** guía sencilla, con capturas, para el usuario del negocio: primer ingreso, onboarding, catálogo, cómo tomar buenas fotos, crear un video y publicarlo. *Desde el 2026-11-25 (ADR 0026)*, descargarlo y subirlo a Instagram a mano. *Al 2026-11-28, las capturas siguen pendientes.*
 - **`CHANGELOG.md`:** los cambios de cada fase.
 

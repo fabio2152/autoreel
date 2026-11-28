@@ -1,11 +1,20 @@
 # Guía: agregar un modelo o un proveedor de IA
 
-AutoReel usa dos modelos de IA por video: uno de **texto**, que escribe el guion, y uno de **video**, que anima las fotos. Ningún proveedor es indispensable (principio 6 de `docs/contexto-vision.md`, RNF-07). Esta guía explica los casos posibles:
+AutoReel usa dos modelos de IA por video: uno de **texto**, que escribe el guion, y uno de **video**, que anima las fotos. Ningún proveedor es indispensable (principio 6 de `docs/proyecto/contexto-vision.md`, RNF-07). Esta guía explica los casos posibles:
 
 - **Caso A:** agregar un **modelo nuevo de un proveedor ya integrado**, por ejemplo otra versión de Gemini o Veo 3.1 Fast. **No requiere programar** (RN-56): se hace desde **Ajustes → Integraciones y claves**.
 - **Caso B:** agregar un **proveedor nuevo de texto**, por ejemplo Claude. **Requiere programar su adaptador** (`Guionista`).
 - **Caso C:** agregar un **proveedor nuevo de video**, por ejemplo Runway. **Requiere programar su adaptador** (`GeneradorDeClips`).
 
+> **Actualización del 2026-11-28 (estado final del MVP):**
+> - **Plan Lite con los datos iniciales** (migración `V11`, ADR 0022): **Gemini** en Google AI Studio (`GEMINI`, secreto `autoreel/gemini`) para el guion y **Veo 3.1 Lite** en Google Cloud (`VEO`, secreto `autoreel/google-cloud`) para los clips. `V11` también registra **Veo 3.1 Fast** y **Veo 3.1**, activos y sin plan, y deja **Gemini Omni Flash** activo pero sin plan. **Gemini (Google Cloud)** sigue inactivo.
+> - Por eso, para crear videos hacen falta **dos credenciales**: la clave de Google AI Studio (`GEMINI_API_KEY`) y la de Google Cloud, que puede ser el JSON de una cuenta de servicio (`GOOGLE_CLOUD_CREDENCIAL_ARCHIVO`) o, desde el 2026-11-14, una **clave de API de Google Cloud** pegada en Ajustes; con clave de API, Veo necesita el parámetro `proyecto` (el ID del proyecto de Google Cloud) en los parámetros del modelo (`GoogleCloud`, `VeoGeneradorDeClips.probar`).
+> - `V10` agrega a Veo `duracionesClip` (4, 6 y 8 s) y `V13`, `recorteInicialSegundos` (1 s): cada toma de 6 s pide un clip de 8 s y la composición salta el primer segundo (ADR 0025).
+> - Para la demostración del 2026-11-26, Fabio cambió desde el panel el modelo de video del plan Lite a Veo 3.1 Fast (ADR 0025). Ese cambio es de datos: una instalación nueva arranca con Veo 3.1 Lite.
+> - En AWS (fase 8, ADR 0027), `SecretosDeAws` guardó las claves en Secrets Manager. Los recursos de AWS se borraron el 2026-11-28; en local las claves van en `.env` o en `credenciales/secretos-del-panel.json` (ADR 0018).
+>
+> Lo que sigue en este bloque es el estado del 2026-11-06.
+>
 > **Estado del documento:** actualizado al cierre de la **fase 7** y de la **revisión del flujo del negocio** (2026-11-06).
 > - La tabla `modelo_ia` y sus datos iniciales existen desde la **fase 1**.
 > - Desde la **fase 4** existen el puerto `Guionista`, el adaptador `GeminiGuionista`, la `FabricaDeProveedores`, los secretos (`ProveedorDeSecretos`), los errores tipados (`ErrorDeProveedor`), el aviso de RN-57 (`AvisoDeIntegracion`) y el registro de costos (`registro_costo`, RN-32).
@@ -18,7 +27,7 @@ AutoReel usa dos modelos de IA por video: uno de **texto**, que escribe el guion
 >   - `SolicitudDeClip` lleva el **prompt completo** (`prompt`), armado con el paquete de nicho, y los **`negativos`**, en lugar de `instruccion` y `prohibiciones` (sección 5).
 > - AWS Secrets Manager llega en la **fase 8**.
 >
-> **Credenciales reales:** la clave de Google AI Studio ya se probó con "Probar conexión" para Gemini y Gemini Omni Flash. Sin `GEMINI_API_KEY` (ni una clave pegada en el panel), la propuesta no se puede escribir: desde el 2026-11-12 no hay guion de respaldo, y queda en error tras 5 minutos de reintentos. "Crear mi video" queda desactivado, porque no hay modelo de video disponible.
+> **Credenciales reales (2026-11-06):** la clave de Google AI Studio ya se probó con "Probar conexión" para Gemini y Gemini Omni Flash. *Desde `V11`*, los clips necesitan además la credencial de Google Cloud (ver la actualización del 2026-11-28, arriba). Sin `GEMINI_API_KEY` (ni una clave pegada en el panel), la propuesta no se puede escribir: desde el 2026-11-12 no hay guion de respaldo, y queda en error tras 5 minutos de reintentos. "Crear mi video" queda desactivado, porque no hay modelo de video disponible.
 
 ---
 
@@ -97,13 +106,15 @@ Después de las migraciones `V2` (sección 16), `V6` (fase 5) y `V7` (ADR 0017),
 | Gemini Omni Flash | VIDEO | `GEMINI_OMNI` | `gemini-omni-1.2-flash` | `{"relacionAspecto": "9:16", "resolucion": "720p", "duracionClipSegundos": 4, "tokensPorSegundo": 5792, "segundoPlano": false}` | 0,07 USD `POR_SEGUNDO` | `autoreel/gemini` | `ACTIVO` |
 | Veo 3.1 Lite | VIDEO | `VEO` | `veo-3.1-lite-generate-001` | `{"region": "us-central1", "duracionClipSegundos": 4, "relacionAspecto": "9:16", "resolucion": "720p", "generarAudio": false, "ajuste": "crop"}` | 0,05 USD `POR_SEGUNDO` | `autoreel/google-cloud` | `INACTIVO` |
 
-Todos tienen `proveedor = GOOGLE`. El plan **Lite** usa **Gemini** para el texto y, desde `V7`, **Gemini Omni Flash** para el video. Los videos creados antes conservan el modelo con el que nacieron (RN-54).
+Todos tienen `proveedor = GOOGLE`. El plan **Lite** usa **Gemini** para el texto y, de `V7` a `V11`, usó **Gemini Omni Flash** para el video.
+
+*Cambio del 2026-11-25 (`V10`, `V11` y `V13`):* `V11` activa **Veo 3.1 Lite**, lo pone en el plan Lite y agrega **Veo 3.1 Fast** (`veo-3.1-fast-generate-001`, 0,10 USD por segundo) y **Veo 3.1** (`veo-3.1-generate-001`, 0,40 USD por segundo), activos y con los mismos parámetros que Lite. Gemini Omni Flash queda activo pero sin plan. `V10` agrega a Veo `duracionesClip` (4, 6 y 8) y `V13` agrega `recorteInicialSegundos` (1). Así, una instalación nueva queda con **seis modelos**, y el plan Lite usa Gemini (AI Studio) y Veo 3.1 Lite (Google Cloud). Los videos creados antes conservan el modelo con el que nacieron (RN-54).
 
 Son los valores de las migraciones. Desde la fase 7 el administrador puede cambiarlos en el panel, así que la base de datos de un entorno puede tener otros.
 
 > **`formatoRespuesta`** está en la semilla, pero `GeminiGuionista` no lo lee: siempre pide la respuesta en JSON con un esquema.
 >
-> **Por qué dos caminos** (ADR 0017): con una sola clave de **Google AI Studio** (`autoreel/gemini`) alcanza para el guion y los clips. Omni no tiene plan gratuito (unos 0,07 USD por segundo a 720p), así que el proyecto de la clave necesita facturación activa. El camino de **Google Cloud** (`autoreel/google-cloud`, una cuenta de servicio) queda listo como alternativa: Veo admite prompt negativo y no genera audio. Pasar de un camino al otro es un cambio de datos (sección 3.6).
+> **Por qué dos caminos** (ADR 0017; *desde `V11`, con el plan Lite repartido entre los dos, hacen falta las dos credenciales*): con una sola clave de **Google AI Studio** (`autoreel/gemini`) alcanzaba para el guion y los clips. Omni no tiene plan gratuito (unos 0,07 USD por segundo a 720p), así que el proyecto de la clave necesita facturación activa. El camino de **Google Cloud** (`autoreel/google-cloud`, una cuenta de servicio) queda listo como alternativa: Veo admite prompt negativo y no genera audio. Pasar de un camino al otro es un cambio de datos (sección 3.6).
 >
 > **Veo 3.1 Lite en Google Cloud** sigue en **vista previa** y su precio por segundo en Vertex AI no está confirmado: `costo_referencial` sigue con el de la sección 11.1 (0,05 USD), editable en el panel.
 
@@ -207,8 +218,8 @@ Si los 3 intentos fallan, o ya pasaron 60 s cuando tocaba empezar otro, el video
 | Pieza | Ubicación | Qué hace |
 |---|---|---|
 | `GeneradorDeClips` | `ia/dominio/GeneradorDeClips.java` | Puerto del modelo de video (sección 8.2): anima una foto con una instrucción de movimiento. La generación es asíncrona: `iniciar` envía la tarea y `consultar` pregunta por ella. Desde la fase 7, `probar(modelo, credencial)` verifica la conexión sin generar un clip. |
-| `OmniGeneradorDeClips` | `ia/infraestructura/OmniGeneradorDeClips.java` | Adaptador `GEMINI_OMNI`: Gemini Omni Flash en Google AI Studio, con la misma clave que el guion (sección 2.7). **Es el del plan Lite.** |
-| `VeoGeneradorDeClips` | `ia/infraestructura/VeoGeneradorDeClips.java` | Adaptador `VEO`: Veo en Google Cloud, Vertex AI (sección 2.8). Usa `GoogleCloud`. Inactivo en los datos iniciales. |
+| `OmniGeneradorDeClips` | `ia/infraestructura/OmniGeneradorDeClips.java` | Adaptador `GEMINI_OMNI`: Gemini Omni Flash en Google AI Studio, con la misma clave que el guion (sección 2.7). Fue el del plan Lite de `V7` a `V11`; hoy está activo pero sin plan. |
+| `VeoGeneradorDeClips` | `ia/infraestructura/VeoGeneradorDeClips.java` | Adaptador `VEO`: Veo en Google Cloud, Vertex AI (sección 2.8). Usa `GoogleCloud`. Desde `V11`, **Veo 3.1 Lite es el modelo de video del plan Lite** (antes, inactivo). |
 | `TokenDeGoogle` | `ia/infraestructura/TokenDeGoogle.java` | Lee el JSON de la cuenta de servicio, firma un JWT RS256 con su `private_key` (Nimbus) y lo cambia por un token de acceso de una hora. Guarda un token por cuenta y `private_key_id` hasta 1 minuto antes de vencer. |
 | `PreparadorDeFotos` | `video/infraestructura/PreparadorDeFotos.java` | Deja la foto lista para cualquier proveedor: orientación EXIF aplicada, recorte central 9:16 y JPEG de 1080×1920 sin metadatos. Las fotos del catálogo tienen al menos **720 px** en el lado menor (RN-11, desde la revisión del flujo del negocio), lo que pide un clip de 720p. |
 | `ServicioGeneracion` | `video/aplicacion/ServicioGeneracion.java` | Usa todo lo anterior por plano: envía, consulta, guarda el clip, registra el costo y, si un plano se queda sin clip, aplica la sección 2.9. |
@@ -395,7 +406,7 @@ Las claves de los mapas van **entre comillas y corchetes**: sin comillas, YAML f
 - `GOOGLE_CLOUD_CREDENCIAL_ARCHIVO` → `autoreel/google-cloud`: la **ruta** al JSON de la cuenta de servicio, guardado fuera del repositorio (por ejemplo, en `credenciales/`). La variable anterior, `VEO_CREDENCIAL_ARCHIVO`, sigue funcionando como respaldo. Si la ruta no existe o no se puede leer, el secreto queda vacío y el log avisa **solo con la ruta**.
 - `.env.example` tiene las dos vacías. El perfil `test` deja los secretos vacíos y usa `target/secretos-del-panel-prueba.json` para el archivo del panel.
 
-**En producción** (fase 8), `ProveedorDeSecretos` y `AlmacenDeSecretos` se implementarán con AWS Secrets Manager, con el mismo nombre de secreto: el panel escribirá con `PutSecretValue`. En el servidor de AWS el disco no debe guardar claves (`docs/despliegue-aws.md`). *Hecho en la fase 8 (ADR 0027):* `SecretosDeAws` (perfil `aws`) implementa los dos puertos: lee con `GetSecretValue` y guarda con `PutSecretValue` o `CreateSecret`; quitar la clave desde el panel la borra sin recuperación (`docs/despliegue-aws.md`, sección 2.3).
+**En producción** (fase 8), `ProveedorDeSecretos` y `AlmacenDeSecretos` se implementarán con AWS Secrets Manager, con el mismo nombre de secreto: el panel escribirá con `PutSecretValue`. En el servidor de AWS el disco no debe guardar claves (`docs/proyecto/despliegue-aws.md`). *Hecho en la fase 8 (ADR 0027):* `SecretosDeAws` (perfil `aws`) implementa los dos puertos: lee con `GetSecretValue` y guarda con `PutSecretValue` o `CreateSecret`; quitar la clave desde el panel la borra sin recuperación (`docs/proyecto/despliegue-aws.md`, sección 2.3).
 
 Entonces:
 
@@ -440,6 +451,8 @@ Para comprobarlo, genera un video de un negocio de ese plan y revisa que sus pla
 
 ### 3.6 Cambiar de camino: de Google AI Studio a Google Cloud
 
+> *Cambio del 2026-11-25 (`V11`):* los clips del plan Lite ya están en Google Cloud (Veo 3.1 Lite). Para cambiar a Veo 3.1 Fast o Veo 3.1, basta con elegirlo como modelo de video en **Ajustes → Planes**. Los pasos de abajo son para pasar **también el guion** a Google Cloud.
+
 Es un cambio de datos (ADR 0017):
 
 1. Pega el JSON de la cuenta de servicio en la tarjeta **Google Cloud (Vertex AI)** (`autoreel/google-cloud`).
@@ -455,7 +468,7 @@ Es un cambio de datos (ADR 0017):
 
 ### Paso 1. Decidir y documentar
 
-Escribe un ADR en `docs/decisiones/` con:
+Escribe un ADR en `docs/proyecto/decisiones/` con:
 - Por qué se agrega el proveedor.
 - Su costo y cómo cobra (por solicitud, por token).
 - Cómo es su API: formato de entrada y salida, si admite un esquema JSON en la respuesta, límites.
@@ -545,7 +558,7 @@ El valor de `adaptador()` (por ejemplo, `CLAUDE`) es el que va en `modelo_ia.ada
 - En `application-test.yml`, pon una URL que no responda y una lectura corta, como hoy con Gemini.
 - **La credencial** se pega en el panel (sección 3.3): basta con que el modelo use un nombre de secreto nuevo, por ejemplo `autoreel/claude`. Si también quieres leerla del `.env`, agrega la línea en `autoreel.secretos` y la variable vacía en `.env.example`.
 - Para que el formulario del panel explique qué pegar, agrega el nombre del secreto a `CREDENCIALES_CONOCIDAS` en `frontend/src/admin/SeccionIntegraciones.tsx`, con su título y su ayuda. Si la credencial es un JSON, pon `json: true` para que el formulario muestre un área de texto en lugar de un campo de contraseña.
-- En producción, el secreto irá a AWS Secrets Manager; documéntalo en `docs/despliegue-aws.md` (fase 8). *Desde la fase 8 (ADR 0027):* el rol de la instancia solo puede leer y escribir `autoreel/gemini*` y `autoreel/google-cloud*`; un nombre de secreto nuevo (por ejemplo, `autoreel/claude`) exige ampliar la política IAM (`docs/despliegue-aws.md`, sección 5).
+- En producción, el secreto irá a AWS Secrets Manager; documéntalo en `docs/proyecto/despliegue-aws.md` (fase 8). *Desde la fase 8 (ADR 0027):* el rol de la instancia solo puede leer y escribir `autoreel/gemini*` y `autoreel/google-cloud*`; un nombre de secreto nuevo (por ejemplo, `autoreel/claude`) exige ampliar la política IAM (`docs/proyecto/despliegue-aws.md`, sección 5).
 
 ### Paso 5. Registrar sus modelos
 
@@ -556,7 +569,7 @@ Sigue el [caso A](#3-caso-a-un-modelo-nuevo-de-un-proveedor-ya-integrado) desde 
 - Agrega una prueba del adaptador contra un servidor HTTP simulado, como `GeminiGuionistaTest` con `ServidorGeminiSimulado`: forma de la petición (identificador del modelo, cabecera de la clave, esquema), lectura de la respuesta, respuestas bloqueadas o cortadas, **`probar` con una respuesta correcta y con una clave rechazada**, la clasificación de los errores sin mostrar la clave y el tiempo de espera (sección 18, sin TDD).
 - Si quieres probar el flujo completo, sigue `VideoIntegracionTest`: apunta la URL del adaptador al servidor simulado con `@DynamicPropertySource` y cambia el modelo del plan del negocio de prueba.
 - Agrega una entrada en el `CHANGELOG.md`.
-- Actualiza `docs/arquitectura.md` con el nuevo adaptador.
+- Actualiza `docs/proyecto/arquitectura.md` con el nuevo adaptador.
 
 ---
 
@@ -566,7 +579,7 @@ Sigue el [caso A](#3-caso-a-un-modelo-nuevo-de-un-proveedor-ya-integrado) desde 
 
 ### Paso 1. Decidir y documentar
 
-Escribe un ADR en `docs/decisiones/`, como el ADR 0015 de Veo o el 0017 de Omni, con:
+Escribe un ADR en `docs/proyecto/decisiones/`, como el ADR 0015 de Veo o el 0017 de Omni, con:
 - Por qué se agrega el proveedor y para qué plan.
 - Su costo **por segundo** de clip (la generación solo acepta modelos `POR_SEGUNDO`) y si la respuesta informa lo que cobra.
 - Cómo es su API: cómo se envía la foto, si admite 9:16, una instrucción negativa y la duración del clip; si es síncrona o asíncrona; cómo se consulta la tarea y cómo se entrega el clip (en la respuesta o por una URL que hay que descargar).
@@ -669,4 +682,4 @@ Sigue la [sección 3.5](#35-ejemplo-de-video-veo-31-fast-solo-con-datos) desde e
 
 - Agrega una prueba del adaptador contra un servidor HTTP simulado, como `VeoGeneradorDeClipsTest` con `ServidorVeoSimulado` u `OmniGeneradorDeClipsTest` con `ServidorOmniSimulado`: forma de la petición (identificador, foto, parámetros), las respuestas en curso, lista y fallida (incluido el filtro de contenido), **`probar` sin generar ningún clip**, la clasificación de los errores sin mostrar la clave y la credencial inválida (sección 18, sin TDD).
 - Para el flujo completo, sigue `GeneracionIntegracionTest`: apunta la URL al servidor simulado con `@DynamicPropertySource`, cambia el modelo de video del plan del negocio de prueba y usa su componedor de prueba en lugar de FFmpeg.
-- Agrega una entrada en el `CHANGELOG.md` y actualiza `docs/arquitectura.md` con el nuevo adaptador.
+- Agrega una entrada en el `CHANGELOG.md` y actualiza `docs/proyecto/arquitectura.md` con el nuevo adaptador.

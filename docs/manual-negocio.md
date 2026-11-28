@@ -1,27 +1,14 @@
 # Manual del negocio
 
-Guía sencilla para la persona que usa **AutoReel** en el negocio. AutoReel convierte la foto de tu producto en un Reel de 15 segundos, listo para descargar y subir a tu Instagram.
+Guía sencilla, paso a paso, para la persona que usa **AutoReel** en el negocio (la pastelería). AutoReel convierte la foto de tu producto en un Reel de 15 segundos, listo para descargar y subir a tu Instagram.
 
-> **Estado del documento:** al día al 2026-11-12, incluida la **mejora de la calidad del video**:
-> - el cierre lo escribe la IA (sección 12.6);
-> - la propuesta se reintenta si la IA no responde y no hay propuesta básica (secciones 12.2 y 12.7);
-> - el botón **Reintentar** (sección 13.10);
-> - los movimientos de cámara 3D (sección 12.3);
-> - los fundidos entre momentos.
+> **Estado del documento:** al día al 2026-11-28, con la versión final del MVP.
+> - Cubre todo el recorrido del negocio: primer ingreso, perfil (onboarding), catálogo, guía de fotos, Ajustes, el chat del video del día, la propuesta (storyboard), la creación del video, su revisión, la aprobación, la descarga y Mis videos.
+> - **La publicación en Instagram queda fuera del MVP** ([ADR 0026](proyecto/decisiones/0026-edicion-con-correcciones-y-mejoras-del-admin.md)): descargas tu video y lo subes a Instagram a mano (sección 15).
+> - El despliegue en AWS que se usó para la demo ya no existe: hoy AutoReel se prueba **en local**, en tu propia computadora (sección 1.1).
+> - Las capturas de pantalla no se incluyen; donde irían hay una nota *Captura pendiente*.
 >
-> *Actualización del 2026-11-25 (guion flexible, ADR 0022):*
-> - cada producto tiene una foto principal obligatoria y dos fotos opcionales (secciones 7 y 8);
-> - AutoReel mira tus fotos y decide cuántos momentos tiene tu video, cómo es cada toma y qué foto usa (sección 12.3);
-> - solo el primer momento lleva texto obligatorio (sección 12.4).
->
-> *Actualización del 2026-11-25 (ADR 0026):*
-> - cada producto tiene **una sola foto** (secciones 7 y 8);
-> - en cada momento puedes escribir **correcciones**, lo que no quieres que aparezca, y regenerar el momento con ellas (secciones 12.4 y 13.4); ya no se cambia la foto de un momento;
-> - el texto de la publicación aparece justo debajo de tu video (sección 13.3);
-> - en Ajustes, el botón **¿Olvidaste tu contraseña?** le avisa al administrador (sección 9.3);
-> - **la publicación en Instagram queda fuera de esta versión**: descargas tu video y lo subes a mano (sección 15).
->
-> Cubre, además, la revisión del flujo del negocio (2026-11-06) y todo el recorrido: primer ingreso, perfil del negocio (onboarding, con la opción "Otros"), catálogo de productos, guía de fotos, Ajustes (perfil y contraseña), el chat para crear el video del día, la propuesta del video (storyboard), la creación del video, su revisión, la aprobación, la descarga y Mis videos. La publicación en Instagram todavía no existe y está marcada como **pendiente (fase 6)**; desde el 2026-11-25 queda fuera de esta versión. Las capturas de pantalla se agregan cuando cada pantalla esté terminada (sección 23 de la especificación); por ahora están marcadas como *Captura pendiente*.
+> Otros documentos: el [índice de la documentación](README.md), las [funcionalidades](funcionalidades.md), el [manual del administrador](manual-administrador.md) y, para instalar AutoReel en tu PC, el [README del repositorio](../README.md). Los documentos técnicos están en [`proyecto/`](proyecto/).
 
 ---
 
@@ -53,7 +40,24 @@ Guía sencilla para la persona que usa **AutoReel** en el negocio. AutoReel conv
 - **Fotos de tus productos:** **una foto por producto**, la mejor que tengas. Mira [cómo tomarla](#8-cómo-tomar-buenas-fotos).
 - **Para publicar:** descargas tu video y lo subes a Instagram a mano. Publicar desde AutoReel queda fuera de esta versión.
 
-### El recorrido completo de tu primer día
+AutoReel **no envía correos ni notificaciones al celular**. Todo lo ves dentro de la página: por ejemplo, el aviso "Tu video está listo" (sección 13.2).
+
+### 1.1 Probar AutoReel en tu computadora (local)
+
+Si estás probando AutoReel en tu propia PC (por ejemplo, para revisar el proyecto), primero levántalo siguiendo el [README del repositorio](../README.md). Después:
+
+1. Abre **http://localhost:5173/login** en el navegador de esa misma computadora. Es el mismo enlace que trae el mensaje de bienvenida en local (sale de `APP_URL` en el archivo `.env`).
+2. Entra con el **negocio de ejemplo**, que AutoReel crea solo al arrancar el backend con el perfil `dev`:
+   - **Nombre:** Pastelería Dulce Encanto (Miraflores, Lima), con el plan **Lite**.
+   - **Correo y contraseña:** los valores de `DEMO_NEGOCIO_EMAIL` y `DEMO_NEGOCIO_PASSWORD` de tu `.env`. En `.env.example` vienen como `dulce.encanto@autoreel.local` y `cambia-esta-contrasena-2`.
+   - Se crea solo la primera vez (si ese correo todavía no existe) y solo si las dos variables tienen valor. La contraseña debe cumplir las reglas de la sección 2 (8 caracteres, con letras y números); si no, el backend avisa en su consola que no pudo crearlo.
+3. Como esa contraseña ya es propia y el perfil ya está completo, **no pasas** por "Crea tu contraseña" ni por el onboarding: entras directo a **Inicio**, al chat del video del día (sección 11).
+4. El catálogo ya trae **3 productos** con imágenes de relleno (un degradado de color con el nombre del producto y los textos "Foto del producto" e "Imagen de ejemplo", no fotos reales): Torta Tres Leches de Fresa, Cheesecake de Maracuyá y Alfajores de Maicena. Para un video que se vea bien, cambia la foto de uno por una foto real de un postre (sección 7.3).
+
+- **Para crear videos necesitas la IA configurada:** el administrador debe tener activos un modelo de texto y uno de video con sus claves (ver el [manual del administrador](manual-administrador.md)). Sin eso, la propuesta no se puede escribir (sección 12.7) o el botón **Crear mi video** se ve desactivado (sección 12.8).
+- **Otras cuentas de negocio** las crea el administrador desde su panel; al entrar con ellas sí sigues el [primer ingreso](#2-primer-ingreso) completo.
+
+### 1.2 El recorrido completo de tu primer día
 
 ```mermaid
 flowchart TD
@@ -90,7 +94,7 @@ Contraseña temporal: ...
 Al entrar te pediremos crear tu propia contraseña. La contraseña temporal vence en 48 horas.
 ```
 
-Toca el **enlace**. Se abre la pantalla **Inicia sesión**.
+Toca el **enlace**. Se abre la pantalla **Inicia sesión**, con el subtítulo "Tu Reel del día, hecho y publicado en dos minutos." (en esta versión el video se descarga y tarda unos minutos en crearse). Al pie dice "¿Olvidaste tu contraseña? Pide una nueva al administrador de AutoReel."
 
 > **Tienes 48 horas** desde que el administrador generó tu contraseña temporal para crear la tuya. Pasado ese plazo, la contraseña temporal deja de servir y tendrás que pedir una nueva.
 
@@ -104,22 +108,25 @@ Toca el **enlace**. Se abre la pantalla **Inicia sesión**.
 
 > *Captura pendiente: pantalla "Crea tu contraseña".*
 
-Aparece la pantalla **Crea tu contraseña**. Mientras no la completes, no puedes ir a ninguna otra parte de AutoReel.
+Aparece la pantalla **Crea tu contraseña**, con el subtítulo "Entraste con una contraseña temporal. Elige una propia para *tu correo*." Mientras no la completes, no puedes ir a ninguna otra parte de AutoReel.
 
 1. En **Contraseña nueva**, escribe la contraseña que usarás de ahora en adelante.
 2. En **Repite la contraseña**, escríbela otra vez.
-3. Mira la lista de requisitos que está debajo: cada uno se marca con **✓** cuando lo cumples.
+3. Mira la lista de **4 requisitos** que está debajo: cada uno se marca con **✓** cuando lo cumples.
 4. Toca **Guardar contraseña**.
 
 **Requisitos de tu contraseña:**
 
-| Requisito | Ejemplo que **no** sirve |
-|---|---|
-| Al menos **8 caracteres** (y como máximo 64) | `dulce12` (tiene 7) |
-| Al menos **una letra** | `12345678` |
-| Al menos **un número** | `tortadefresa` |
-| Las dos contraseñas **coinciden** | Escribir `torta2026` y luego `Torta2026` |
-| Debe ser **distinta de la contraseña temporal** | Volver a escribir la temporal |
+| Requisito | Ejemplo que **no** sirve | ¿Se ve en la lista? |
+|---|---|---|
+| Al menos **8 caracteres** | `dulce12` (tiene 7) | Sí |
+| Al menos **una letra** | `12345678` | Sí |
+| Al menos **un número** | `tortadefresa` | Sí |
+| Las dos contraseñas **coinciden** | Escribir `torta2026` y luego `Torta2026` | Sí |
+| Como máximo **64 caracteres** | Una frase muy larga | No: el campo no deja escribir más |
+| Debe ser **distinta de la contraseña temporal** | Volver a escribir la temporal | No: se avisa al guardar |
+
+> Si usas muchas tildes o eñes, el máximo real puede ser algo menor que 64, porque esas letras ocupan más espacio al guardarse. Con una contraseña normal no lo notarás.
 
 > **Consejo:** usa una frase fácil de recordar con un número, por ejemplo el nombre de tu postre favorito y un año. No uses la misma contraseña de tu correo ni la de tu banco.
 
@@ -137,7 +144,7 @@ Si quieres salir sin crear la contraseña, toca **Salir**. La próxima vez que e
 
 - **Si todavía no terminaste el onboarding**, vuelves a él, en el primer paso que tenga algo pendiente.
 - **Si ya lo terminaste**, entras a **Inicio**, donde está el chat para crear tu video del día (sección 11).
-- **Duración de la sesión:** **8 horas**. Después, AutoReel te pedirá volver a iniciar sesión.
+- **Duración de la sesión:** **8 horas** (es el valor por defecto; en local se cambia con `SESION_HORAS`). Después, AutoReel te lleva de vuelta a **Inicia sesión**.
 - **Para salir:** ve a **Ajustes** y toca **Cerrar sesión**, al final de la página.
 
 ---
@@ -150,8 +157,9 @@ Si quieres salir sin crear la contraseña, toca **Salir**. La próxima vez que e
 | "Tu cuenta está bloqueada por varios intentos fallidos. Vuelve a intentarlo en 15 minutos." | Escribiste mal la contraseña **5 veces**. Por seguridad, la cuenta se bloquea **15 minutos**. | Espera 15 minutos y vuelve a intentarlo. Si no recuerdas tu contraseña, pide una nueva al administrador. |
 | "Tu contraseña temporal venció. Pide una nueva al administrador de AutoReel." | Pasaron más de 48 horas desde que el administrador generó tu contraseña temporal (al crear tu cuenta o al reiniciarla). | Pide al administrador una contraseña temporal nueva. |
 | "Tu cuenta está suspendida. Comunícate con el administrador de AutoReel." | El administrador suspendió tu cuenta. | Comunícate con el administrador. |
-| "Tu sesión no está activa. Inicia sesión para continuar." | Pasaron las 8 horas de tu sesión, el administrador te dio una contraseña nueva o cambiaste tu contraseña en otro dispositivo. | Vuelve a iniciar sesión. |
-| "Tu sesión de seguridad expiró. Recarga la página e inténtalo de nuevo." | La página estuvo abierta mucho tiempo. | Recarga la página. |
+| Vuelves a la pantalla **Inicia sesión** sin ningún mensaje | Tu sesión ya no está activa: pasaron las 8 horas, el administrador te dio una contraseña nueva o cambiaste tu contraseña en otro dispositivo. | Vuelve a iniciar sesión. |
+| "Tu sesión de seguridad expiró. Recarga la página e inténtalo de nuevo." | La página estuvo abierta mucho tiempo. AutoReel ya lo reintentó una vez por su cuenta. | Recarga la página. |
+| "No pudimos comunicarnos con el servidor. Revisa tu conexión e inténtalo de nuevo." con el botón **Reintentar** | No hay conexión con AutoReel (se cortó internet o, en local, el backend no está encendido). | Revisa tu conexión y toca **Reintentar**. |
 
 **¿Olvidaste tu contraseña?** En esta versión no hay recuperación por correo. Pídele al administrador de AutoReel una contraseña nueva: te enviará otra temporal y, al entrar con ella, crearás tu contraseña otra vez, como en el [primer ingreso](#2-primer-ingreso). Si todavía tienes la sesión abierta en algún dispositivo, puedes avisarle desde **Ajustes → ¿Olvidaste tu contraseña?** ([sección 9.3](#93-olvidaste-tu-contraseña)); si no, escríbele por WhatsApp.
 
@@ -199,7 +207,7 @@ Debajo del título dice: "Con esto escribimos los textos y el cierre de cada vid
 | **Distrito** | Texto, hasta 60 caracteres. Se usa en el cierre del video: "Te esperamos en Miraflores". | Miraflores |
 | **¿Cómo te piden?** | Marca **al menos una** opción; puedes combinarlas. Si no está la tuya, usa **Otros**. | Por WhatsApp · Por página web · Por apps de delivery · En la tienda · **Otros** |
 | **Número de WhatsApp** | Celular de **9 dígitos que empiece con 9**. El **+51** ya está puesto. Puedes escribirlo con espacios o guiones. Aparece en el cierre del video. | 987 654 321 |
-| **Página web** | Obligatoria si marcaste **Por página web**. Escribe la dirección, con o sin "https://" o "www." (se guarda sin ellos). Aparece en el cierre del video. | dulceencanto.pe |
+| **Página web** | Obligatoria si marcaste **Por página web**. Escribe la dirección, hasta **80 caracteres**, con o sin "https://" o "www." (se guarda sin ellos ni la barra final). Aparece en el cierre del video. | dulceencanto.pe |
 | **Horario de atención** | Texto, hasta 120 caracteres. | Lunes a sábado de 9 a. m. a 8 p. m. |
 
 - **El WhatsApp es obligatorio solo si marcas "Por WhatsApp"**. Si no lo marcas, la pregunta aparece como "(opcional)".
@@ -226,7 +234,7 @@ Debajo del título dice: "Opcional: ayúdanos a que tus videos suenen a ti." Pue
 |---|---|---|
 | **¿Qué te diferencia?** (opcional) | Una frase, hasta 80 caracteres. Lo que te distingue de otras pastelerías. | "Recetas de la abuela con fruta de temporada" |
 | **Palabras o temas que nunca quieres en tus videos** (opcional) | Sepáralos con comas, hasta 300 caracteres. | "barato, oferta, dieta" |
-| **Foto del local** (opcional) | Tu vitrina o tu fachada, en vertical. La usamos de fondo al final del video. Si no la subes, usaremos tus colores. Sigue las mismas reglas que las [fotos de productos](#8-cómo-tomar-buenas-fotos), salvo el tamaño: basta con **480 px** en el lado más corto. Para quitarla, toca **Quitar**. | — |
+| **Foto del local** (opcional) | Tu vitrina o tu fachada, en vertical. La usamos de fondo al final del video. Si no la subes, el fondo del cierre será el final de tu último momento, desenfocado (en la vista previa de la propuesta verás tus dos colores). La pantalla dice "Si no la subes, usaremos tus colores", pero el video final usa ese cuadro desenfocado. Sigue las mismas reglas que las [fotos de productos](#8-cómo-tomar-buenas-fotos): JPG, PNG o WebP de hasta 10 MB, sin tamaño mínimo. Para quitarla, toca **Quitar**. | — |
 
 Toca **Terminar**.
 
@@ -256,6 +264,10 @@ Con el onboarding terminado, tienes cuatro secciones. En el celular están en un
 | **Catálogo** | Tus productos (sección 7). |
 | **Ajustes** | Tu perfil, tu contraseña y **Cerrar sesión** (sección 9). |
 
+Si escribes una dirección que no existe, AutoReel te lleva a **Inicio**.
+
+> **Cuando el administrador entra como tu negocio.** Para ayudarte, el administrador de AutoReel puede ver AutoReel tal como lo ves tú. Mientras lo hace, en su pantalla aparece arriba una **franja amarilla** con el botón **Volver al panel**, y no puede cambiar tu contraseña ni pedir una nueva en tu nombre.
+
 ---
 
 ## 7. Tu catálogo de productos
@@ -277,7 +289,7 @@ Cada producto se muestra como una tarjeta con:
 - El **nombre**.
 - La etiqueta amarilla **"Falta la foto"** si no tiene foto. Un producto así se guarda, pero **no se podrá usar en un video** hasta que la subas (regla RN-12).
 
-Los productos más recientes aparecen primero. Si no tienes ninguno, verás "Todavía no tienes productos. Registra tu producto estrella con su mejor foto."
+Los productos más recientes aparecen primero. Si no tienes ninguno, verás "Todavía no tienes productos. Registra tu producto estrella con su mejor foto." Si la pestaña **Archivados** está vacía, dice "No tienes productos archivados."
 
 Los productos que subes desde el chat (sección 11.3) aparecen aquí **solo si elegiste guardarlos en tu catálogo**. Puedes editarlos como cualquier otro.
 
@@ -313,9 +325,9 @@ Para volver sin guardar, toca **← Catálogo**.
 
 Archiva un producto que ya no vendes, o que no quieres mostrar por un tiempo.
 
-- **Para archivarlo:** abre el producto y toca **Archivar**. Se mueve a la pestaña **Archivados**.
+- **Para archivarlo:** abre el producto y toca **Archivar**. No pide confirmación: se mueve a la pestaña **Archivados** y vuelves al catálogo.
 - **Un producto archivado no se borra** (regla RN-13): sigue en la pestaña Archivados, no aparecerá al crear videos y sus videos anteriores se conservan.
-- **Para reactivarlo:** en la pestaña **Archivados**, abre el producto (verás "Archivado: no aparece al crear videos.") y toca **Reactivar**. Vuelve a la pestaña Activos.
+- **Para reactivarlo:** en la pestaña **Archivados**, abre el producto (verás "Archivado: no aparece al crear videos.") y toca **Reactivar**. Tampoco pide confirmación: vuelve a la pestaña Activos.
 
 En esta versión no se pueden borrar productos.
 
@@ -341,14 +353,14 @@ Las fotos son la materia prima de tu video. Con fotos buenas, el video sale bien
 
 ### 8.1 La foto de cada producto
 
-Cada producto tiene **una sola foto** (desde el 2026-11-25; antes eran hasta tres): **la que mejor muestra tu producto, completo, bien iluminado y con lo que lo hace especial a la vista**. Por ejemplo, la torta entera sobre la mesa o en la vitrina, con sus fresas y su crema bien visibles.
+Cada producto tiene **una sola foto**: **la que mejor muestra tu producto, completo, bien iluminado y con lo que lo hace especial a la vista**. Por ejemplo, la torta entera sobre la mesa o en la vitrina, con sus fresas y su crema bien visibles.
 
 **Todos los momentos de tu video parten de esa foto.** La IA trabaja mejor con una sola foto buena que con varias distintas. Si la foto muestra una porción o un corte, la IA también puede usarlo; si no, nunca corta el producto para inventar una porción.
 
 ### 8.2 Tres reglas para la foto
 
 1. **Con luz natural.** Junto a una ventana, de día. Evita el flash y la luz amarilla de los focos.
-2. **Sin personas ni manos.** Solo el producto. Las fotos con personas no se pueden usar en el plan Lite.
+2. **Sin personas ni manos.** Solo el producto. En el plan Lite la IA no pone personas ni manos en tus videos, así que una foto con personas puede dar un resultado raro. AutoReel no revisa esto por ti: elige tú una foto sin personas.
 3. **Con el celular en vertical.** El Reel es vertical. Una foto horizontal se acepta, pero la recortaremos y verás el aviso "La foto es horizontal: la recortaremos al formato vertical del Reel."
 
 **Consejos extra:**
@@ -362,11 +374,11 @@ Cada producto tiene **una sola foto** (desde el 2026-11-25; antes eran hasta tre
 |---|---|---|
 | Formato | **JPG, PNG o WebP** | Solo **PNG** (idealmente con fondo transparente) |
 | Peso máximo | **10 MB** | **5 MB** |
-| Tamaño mínimo | Ninguno: puede tener cualquier medida (desde el 2026-11-25) | Ninguno |
-| Tamaño máximo | Hasta 8000 px por lado | Hasta 4000 px por lado |
+| Tamaño mínimo | Ninguno | Ninguno |
+| Tamaño máximo | Hasta 8000 px por lado (y 40 megapíxeles) | Hasta 8000 px por lado (y 40 megapíxeles) |
 | Animadas | No se admiten | No se admiten |
 
-- **Una foto tomada con la cámara de cualquier celular actual cumple de sobra el mínimo de 720 px**, que es la calidad con la que la IA crea los clips de tu video. Si recibes el aviso de tamaño, probablemente la foto fue recortada mucho o la descargaste de WhatsApp o de internet: usa la original de la cámara. *Desde el 2026-11-25 ya no hay mínimo: se acepta cualquier foto, pero una foto chica puede verse menos nítida en el video.*
+- **No hay tamaño mínimo:** se acepta cualquier foto, pero una foto chica (recortada mucho o descargada de WhatsApp o de internet) puede verse menos nítida en el video. Usa la original de la cámara: la de cualquier celular actual sirve de sobra.
 - **Antes de subir la foto, AutoReel la prepara en tu celular:** la endereza según cómo tomaste la foto, la achica si es muy grande (el lado mayor queda en 2560 px como máximo; nunca la agranda) y la guarda como JPG. Así se sube más rápido. En ese proceso **se borran los datos ocultos de la foto, incluida la ubicación GPS**.
 - El logo se sube tal cual, sin cambios, para conservar su transparencia.
 
@@ -381,7 +393,7 @@ Los iPhone guardan las fotos en formato **HEIC**, que AutoReel todavía no acept
 
 ## 9. Ajustes
 
-Toca **Ajustes**. La página tiene, de arriba abajo: tu perfil, tu contraseña (con **¿Olvidaste tu contraseña?**) y **Cerrar sesión**. Desde el 2026-11-25 ya no aparece Instagram: publicar desde AutoReel queda fuera de esta versión.
+Toca **Ajustes**. La página tiene, de arriba abajo: tu perfil, tu contraseña (con **¿Olvidaste tu contraseña?**) y **Cerrar sesión**. No hay opción de Instagram: publicar desde AutoReel queda fuera de esta versión.
 
 ### 9.1 Perfil del negocio
 
@@ -390,7 +402,7 @@ Toca **Ajustes**. La página tiene, de arriba abajo: tu perfil, tu contraseña (
 Son los mismos datos del onboarding, en tres bloques:
 
 - **Tu marca:** nombre comercial, logo, dos colores, **Tomar del logo** (si acabas de subir un logo nuevo) y estilo. Si tu logo no es transparente, verás el aviso "Tu logo no tiene fondo transparente. Se verá mejor si subes una versión transparente."
-- **Tu negocio:** especialidad, clientes principales, ciudad, distrito, cómo te piden, WhatsApp y horario. En especialidad, clientes y "¿Cómo te piden?" también tienes la opción **Otros** (ver el [paso 2 del onboarding](#paso-2-tu-negocio)).
+- **Tu negocio:** especialidad, clientes principales, ciudad, distrito, cómo te piden, WhatsApp, página web (si vendes por web) y horario. En especialidad, clientes y "¿Cómo te piden?" también tienes la opción **Otros** (ver el [paso 2 del onboarding](#paso-2-tu-negocio)).
 - **Tu toque:** "¿Qué te diferencia?", palabras prohibidas y foto del local.
 
 Cambia lo que necesites y toca **Guardar perfil**. Si todo está bien, aparece "Guardamos tu perfil."
@@ -415,6 +427,7 @@ Cambia lo que necesites y toca **Guardar perfil**. Si todo está bien, aparece "
 | "La contraseña nueva debe ser distinta de la actual." | Elige otra contraseña. |
 | "Las contraseñas no coinciden." | Escribe igual la contraseña nueva en los dos campos. |
 | "La contraseña debe tener al menos una letra." / "…al menos un número." | Ajusta la contraseña nueva. |
+| "La contraseña debe tener al menos 8 caracteres." / "La contraseña puede tener como máximo 64 caracteres." | Ajusta el largo de la contraseña nueva (con muchas tildes o eñes, el máximo puede ser algo menor). |
 
 ### 9.3 ¿Olvidaste tu contraseña?
 
@@ -424,7 +437,7 @@ Debajo de **Cambiar contraseña** está el botón **¿Olvidaste tu contraseña?*
 
 1. Toca **¿Olvidaste tu contraseña?**. Se abre una ventana: "Le avisaremos al administrador para que te envíe una contraseña temporal. Con ella entras y creas una nueva."
 2. Revisa **Tu correo** (no se puede cambiar).
-3. Si quieres, escribe tu **WhatsApp (opcional)**: "Si lo escribes, el administrador puede enviarte la contraseña por ahí." Solo números (puedes usar +, espacios y guiones).
+3. Si quieres, escribe tu **WhatsApp (opcional)**: "Si lo escribes, el administrador puede enviarte la contraseña por ahí." Hasta 20 caracteres: números, y si quieres +, espacios, guiones o paréntesis.
 4. En **Mensaje** ya hay un texto ("Olvidé mi contraseña. ¿Me envías una temporal, por favor?"). Cámbialo si quieres; admite hasta 200 caracteres.
 5. Toca **Avisar al administrador**. Verás "Le avisamos al administrador; te enviará una contraseña temporal." Toca **Entendido**.
 
@@ -442,24 +455,30 @@ Toca **Cerrar sesión**, al final de Ajustes.
 
 | Mensaje que ves | Qué significa | Qué hacer |
 |---|---|---|
-| "Tu foto mide 640 × 480 px. Necesitamos al menos 720 px en el lado más corto. Tómala con la cámara del celular, sin recortarla." | La foto es muy pequeña. | Usa la foto original de la cámara (ver 8.3). | *(Este mensaje ya no aparece desde el 2026-11-25.)*
 | "Las fotos HEIC del iPhone no se pueden usar todavía…" | La foto está en formato HEIC. | Ver 8.4. |
-| "Ese archivo no es una foto. Sube una imagen JPG, PNG o WebP." | Elegiste otro tipo de archivo (un PDF, un video…). | Elige una foto. |
+| "Ese archivo no es una foto. Sube una imagen JPG, PNG o WebP." / "Ese tipo de archivo no se admite. Sube una foto JPG, PNG o WebP." | Elegiste otro tipo de archivo (un PDF, un video…). | Elige una foto. |
 | "No pudimos abrir la imagen. Prueba con otra foto en JPG o PNG." | El archivo está dañado o tu navegador no lo puede leer. | Prueba con otra foto. |
+| "Tu navegador no pudo procesar la foto." | El navegador no logró preparar la foto antes de subirla (sección 8.3). | Prueba con otra foto o con otro navegador. |
+| "La foto pesa más de 10 MB. Prueba con otra." / "El archivo pesa más de *N* MB." | La foto pasa del peso máximo. | Usa una foto más liviana. |
+| "El archivo no es una imagen válida o no coincide con su tipo. Sube una foto JPG, PNG o WebP." | El archivo dice ser una foto, pero por dentro no lo es o está dañado. | Usa otra foto, de preferencia la original de la cámara. |
 | "El logo debe ser una imagen PNG, idealmente con fondo transparente." | El logo no es PNG. | Exporta tu logo como PNG. |
 | "El logo pesa más de 5 MB." | El logo es muy pesado. | Expórtalo más pequeño. |
-| "Tu logo es muy pequeño: necesitamos al menos 200 px en el lado más corto." | El logo tiene muy poca resolución. | Usa una versión más grande. |
-| "La imagen mide … px y es demasiado grande…" | La imagen pasa de 8000 px por lado (4000 px en el logo). | Usa una versión más pequeña. |
+| "La imagen mide *A* × *B* px y es demasiado grande. Usa una de hasta 8000 px por lado." | La imagen pasa de 8000 px por lado o de 40 megapíxeles (fotos y logo). | Usa una versión más pequeña. |
 | "Las imágenes animadas no se admiten. Sube una foto fija." | Subiste un PNG o WebP animado. | Usa una imagen fija. |
+| "El archivo está vacío." | El archivo no tiene contenido. | Elige otra foto. |
 | "No pudimos subir el archivo. Revisa tu conexión e inténtalo de nuevo." | Se cortó la conexión durante la subida (AutoReel ya reintentó una vez). | Revisa tu internet y vuelve a elegir la foto. |
-| "No encontramos el archivo subido. Vuelve a subirlo." / "El archivo cambió mientras lo revisábamos. Vuelve a subirlo." | La subida no se completó, o pasó mucho tiempo entre subir la foto y guardar. | Vuelve a elegir la foto y guarda. |
+| "No encontramos el archivo subido. Vuelve a subirlo." / "El archivo cambió mientras lo revisábamos. Vuelve a subirlo." | La subida no se completó, o pasó mucho tiempo entre subir la foto y guardar (el permiso para subir dura 10 minutos). | Vuelve a elegir la foto y guarda. |
+| "El archivo no corresponde a tu negocio. Vuelve a subirlo." | La foto no se subió desde tu cuenta, o se mezcló con otra subida. | Vuelve a elegir la foto y guarda. |
+| "Escribe el nombre de tu negocio." | El nombre comercial está vacío. | Escríbelo. |
 | "Escribe un celular de 9 dígitos que empiece con 9." | El número de WhatsApp no es un celular peruano válido. | Escribe los 9 dígitos, sin el +51. |
-| "Falta responder: …" / "Falta tu logo." / "Falta elegir el estilo de tus videos." | Falta un dato obligatorio del perfil. | Complétalo y vuelve a guardar. |
+| "Escribe la dirección de tu página web, por ejemplo dulceencanto.pe." | Marcaste **Por página web** y la dirección está vacía o no es válida. | Escribe la dirección de tu web. |
+| "Falta responder: …" / "Sube tu logo." / "Falta tu logo." / "Faltan tus dos colores de marca." / "Elige el estilo de tus videos." / "Falta elegir el estilo de tus videos." | Falta un dato obligatorio del perfil. | Complétalo y vuelve a guardar. |
 | "En "…", "Otros" puede tener como máximo 40 caracteres: escribe una característica, no una oración." | Lo que escribiste en **Otros** es muy largo. | Escríbelo en pocas palabras. |
+| "En "…" puedes escribir una sola opción en "Otros"." | Escribiste más de una opción en **Otros**. | Deja una sola. |
 | "El nombre del producto debe tener entre 1 y 50 caracteres." | El nombre está vacío o es muy largo. | Corrige el nombre. |
 | "Describe el sabor, el relleno o los ingredientes en hasta 200 caracteres…" | La descripción está vacía o es muy larga. | Escribe una descripción más corta. |
 
-> **Si una foto no se ve** (aparece el recuadro vacío): los enlaces de las imágenes vencen cada hora por seguridad. En la lista del catálogo AutoReel pide un enlace nuevo automáticamente una vez; en las demás pantallas (Ajustes, el formulario del producto) o si la foto sigue sin verse, recarga la página.
+> **Si una foto no se ve** (aparece el recuadro vacío): los enlaces de las imágenes vencen cada hora por seguridad. En la lista del catálogo, en **Mis videos** y en la propuesta o revisión del video, AutoReel pide un enlace nuevo automáticamente una vez. En las demás pantallas (Ajustes, el formulario del producto y el carrusel del chat), o si la foto sigue sin verse, recarga la página.
 
 ---
 
@@ -476,6 +495,7 @@ Crear un video tiene cuatro momentos:
 
 - El video del día se usa al tocar **"Crear mi video"**. El chat y la propuesta se pueden hacer las veces que quieras.
 - El día es el de Lima: a la medianoche tienes un video nuevo. Los videos que no usas **no se acumulan** para el día siguiente.
+- Si ya usaste los de hoy, verás "Ya usaste tu video de hoy. Mañana tienes uno nuevo." (con un plan de varios videos por día: "Ya usaste tus *N* videos de hoy. Mañana tienes otros nuevos.").
 - Si AutoReel no logra crear o armar tu video, **te devuelve el video del día** (sección 13.10). Si tú descartas un video ya creado, no se devuelve.
 
 ### 11.1 Cómo funciona el chat
@@ -484,7 +504,7 @@ Crear un video tiene cuatro momentos:
 
 Toca **Inicio**. El chat ocupa toda la pantalla y va **centrado**: las preguntas de AutoReel aparecen a la izquierda y tus respuestas a la derecha. Abajo está la zona para responder: los botones, el carrusel o la caja de texto, según la pregunta.
 
-- **El chat recibe respuestas, no preguntas.** Las preguntas son siempre las mismas y solo reúnen la información de tu video. A la izquierda de la caja de texto (en la pregunta del producto, debajo del carrusel) hay un botón **?**: tócalo para ver el aviso "Este chat está diseñado para recibir respuestas, no para recibir preguntas." Vuelve a tocarlo para cerrarlo.
+- **El chat recibe respuestas, no preguntas.** Las preguntas son siempre las mismas y solo reúnen la información de tu video. A la izquierda de la caja de texto (en la pregunta del producto, abajo a la derecha, debajo del carrusel) hay un botón **?**: tócalo para ver el aviso "Este chat está diseñado para recibir respuestas, no para recibir preguntas." Vuelve a tocarlo para cerrarlo.
 - **Cada pregunta trae un ejemplo** corto de respuesta, debajo de la caja de texto (sección 11.2).
 - **Necesitas el perfil completo.** Si no terminaste el onboarding, AutoReel te lleva primero allí (regla RN-09).
 - **Todo se guarda al momento.** Si cierras la página, al volver retomas donde quedaste (sección 11.6).
@@ -505,13 +525,13 @@ flowchart TD
 
 | Pregunta | Cómo se responde | Ejemplo que ves | ¿Obligatoria? |
 |---|---|---|---|
-| **¡Hola! ¿Qué video quieres crear hoy?** | Toca un botón: **Producto estrella**, **Promoción** o **Recién salido del horno** (desde el 2026-11-25 ya no está "Tortas por encargo"). O escríbelo con tus palabras en la caja de texto (ver abajo). | O escríbelo: "Quiero mostrar la torta de fresa que más nos piden". | Sí |
+| **¡Hola! ¿Qué video quieres crear hoy?** | Toca un botón: **Producto estrella**, **Promoción** o **Recién salido del horno**. O escríbelo con tus palabras en la caja de texto (ver abajo). | O escríbelo: "Quiero mostrar la torta de fresa que más nos piden". | Sí |
 | **¿Qué producto mostramos?** | Elige uno de tu catálogo o sube uno nuevo (sección 11.3). | — | Sí |
-| **¿Con qué frase quieres presentarlo?** (antes "¿Qué lo hace especial hoy?") | Escribe una frase o idea para presentar tu producto; la IA se inspira en ella para el gancho del video. Ej.: "La más pedida de la semana". Escribe con tus palabras. Si tocas **Usar la descripción de mi producto**, se copia la descripción del catálogo en la caja de texto para que la ajustes antes de enviarla. | Ej.: "Bizcocho de vainilla con fresas frescas, recién hecho esta mañana". | Sí |
+| **¿Con qué frase quieres presentarlo?** | Escribe una frase o idea para presentar tu producto; la IA se inspira en ella para el gancho del video. Escribe con tus palabras. Si tocas **Usar la descripción de mi producto**, se copia la descripción del catálogo en la caja de texto para que la ajustes antes de enviarla. | Ej.: "La más pedida de la semana" o "Recién hecha con fresas del día". | Sí |
 | **¿Hay precio o promoción que quieras mencionar?** | Escribe el precio o la promoción con sus números. AutoReel lo resume para el cierre con tus mismos números y moneda. También puedes pedir otra cosa: "no pongas precio, solo que están recién salidas del horno" (sección 12.6). | Ej.: "S/ 65" o "2x1 hasta el domingo". | Solo si elegiste **Promoción** |
 | **¿Algo más que quieras que se diga?** | Escribe lo que quieras agregar. | Ej.: "Atendemos pedidos hasta las 8 p. m.". | No |
 
-**Escribir en la primera pregunta.** Debajo de los cuatro botones está la caja de texto, que dice "O escríbelo con tus palabras…". Si ninguno de los botones describe el video que quieres, escríbelo ahí y toca **Enviar**:
+**Escribir en la primera pregunta.** Debajo de los tres botones está la caja de texto, que dice "O escríbelo con tus palabras…". Si ninguno de los botones describe el video que quieres, escríbelo ahí y toca **Enviar**:
 
 - Tu texto se toma **como una sola respuesta** (en esta pregunta los mensajes no se unen) y AutoReel lo usa como idea para los textos de tu video.
 - El video sigue como un **Producto estrella**: el precio es opcional.
@@ -560,12 +580,12 @@ En las preguntas que se escriben (desde "¿Con qué frase quieres presentarlo?")
 | Si… | El chat… |
 |---|---|
 | Tu respuesta tiene **una pregunta** ("?" o "¿") | Responde: "Soy un asistente para reunir información, no puedo responder preguntas. Cuéntame todo lo que se te ocurra sobre tu producto y yo me encargo del resto." y repite la pregunta. **No hagas preguntas: cuéntale lo que quieres que se diga.** |
-| Una respuesta obligatoria es **muy corta** (menos de 3 letras) o es un "no" | Responde: "Cuéntame un poco más, con unas palabras basta." y repite la pregunta. |
+| Una respuesta obligatoria es **muy corta** (menos de 3 caracteres) o es una respuesta negativa (ver abajo) | Responde: "Cuéntame un poco más, con unas palabras basta." y repite la pregunta. |
 | La respuesta pasa de **500 caracteres** | Responde: "Es mucho texto para un video de 15 segundos. ¿Me lo resumes en menos de 500 caracteres?" y repite la pregunta. |
 | Elegiste **Promoción** y respondes "no" al precio | Responde: "Como es una promoción, necesito el precio o la promoción tal como quieres que aparezca. Por ejemplo: "S/ 65" o "2x1 hasta el domingo"." y repite la pregunta. |
 | El producto elegido se archivó o perdió una foto antes de terminar | Responde: "Ese producto ya no está disponible. Elige otro o sube uno nuevo." y vuelve a la pregunta del producto. |
 
-**"No".** Las preguntas opcionales (el precio, cuando el video no es una Promoción, y "¿Algo más…?") tienen el botón **No** (antes "No, gracias") sobre la caja de texto. Tócalo para pasar a la siguiente sin escribir. También puedes escribir "no", "nada" o "sin precio": se entiende igual. Si elegiste **Promoción**, el precio no tiene ese botón.
+**"No".** Las preguntas opcionales (el precio, cuando el video no es una Promoción, y "¿Algo más…?") tienen el botón **No** sobre la caja de texto. Tócalo para pasar a la siguiente sin escribir. También puedes escribir una respuesta negativa y se entiende igual: "no", "nop", "ninguno", "ninguna", "nada", "no hay", "sin precio", "no gracias" o "-". Si elegiste **Promoción**, el precio no tiene ese botón.
 
 ### 11.6 Continuar o empezar de nuevo
 
@@ -596,6 +616,7 @@ Después de la última pregunta, el chat dice **"¡Listo! Estoy preparando tu pr
 | "Para usar el producto en tu video necesitamos su foto." | Al subir un producto nuevo falta la foto. | Súbela. |
 | "Esta conversación ya terminó." | El chat se completó en otra pestaña o dispositivo. | La pantalla se actualiza sola. |
 | "Completa el perfil de tu negocio para crear tu primer video." | El onboarding no está completo. | Termínalo (sección 5). |
+| "Tu negocio no tiene un plan activo. Escríbenos para revisarlo." | Al terminar el chat, AutoReel no encontró un plan asignado a tu negocio. | Escríbele al administrador de AutoReel. |
 | Un aviso de error con el botón **Reintentar** en lugar del chat | No se pudo abrir el chat (por ejemplo, se cortó internet). | Toca **Reintentar**. |
 
 Los mensajes del nombre, la descripción y las fotos de un producto nuevo son los mismos del catálogo (sección 10).
@@ -619,27 +640,29 @@ Al abrirla recién terminado el chat, verás **"Estoy preparando tu propuesta…
 
 - Si tarda más de un minuto, aparece: "Está tardando más de lo normal. Puedes salir: tu propuesta te esperará en Mis videos." Puedes cerrar la página sin perder nada.
 - **Si el servicio de IA no responde,** AutoReel vuelve a intentarlo solo, durante unos 5 minutos. Mientras tanto sigues viendo "Estoy preparando tu propuesta…". Si no lo logra, verás un aviso con el botón **Reintentar** (sección 12.7).
-- Si se corta internet, verás un aviso con el botón **Reintentar**.
+- Si no se puede abrir la propuesta (por ejemplo, sin internet al entrar), verás un aviso con el botón **Reintentar**. Si internet se corta mientras esperas, la pantalla sigue en "Estoy preparando tu propuesta…" y se actualiza sola cuando vuelve la conexión.
 
 ### 12.3 Los momentos de tu video
 
 > *Captura pendiente: propuesta con la idea y sus tarjetas.*
 
-**AutoReel decide cómo contar tu video.** Mira la foto de tu producto y tus respuestas, y elige:
+**Todos los videos tienen la misma forma**, llamada **"Historia con ambiente y movimiento"** ([ADR 0025](proyecto/decisiones/0025-un-solo-modo-de-tomas.md)). El chat no te pregunta por las tomas: AutoReel siempre usa esta.
 
-- **Cuántos momentos tiene** (una de estas cuatro formas, todas de 15 segundos):
+| Momento | Duración | Qué pasa |
+|---|---|---|
+| **1. Gancho** | 6 s | Primera toma con tu producto. Siempre lleva texto. |
+| **2. Toma 2** | 6 s | Segunda toma con tu producto. Puede ir sin texto. |
+| **3. Cierre** | 3 s | Tu logo, el precio o una frase y cómo pedirte (sección 12.6). |
 
-| Forma | Momentos con tu producto | Cierre | Texto en pantalla |
-|---|---|---|---|
-| **Rápida** | 4 de 3 s | 3 s | Hasta **5** palabras por momento. |
-| **Clásica** | 3 de 4 s | 3 s | Hasta **6** palabras. |
-| **Historia** | 2 de 6 s | 3 s | Hasta **7** palabras. |
-| **Plano único** | 1 de 8 s | 7 s | Hasta **8** palabras. |
+- **Texto en pantalla:** hasta **7 palabras** por momento.
+- **Ambiente:** en cada toma, la cámara revela tu mismo producto en un lugar bonito y creíble, como la vitrina de la pastelería o una mesa elegante junto a la ventana.
+- **Movimiento:** tu producto hace **un solo movimiento** sobre una **pala para tortas** que entra por el borde de la imagen: se eleva un poco y se acerca a la cámara, o baja a la mesa, y luego se queda quieto. Si tu foto muestra una porción, la porción se levanta sobre la pala y se acerca hasta ver la fruta y el relleno. Solo se ve una parte de la pala: **nunca aparecen manos, brazos ni personas**.
+- **Tu producto se respeta:** no gira sobre sí mismo, no cambia de forma ni de decoración, y nunca se corta para inventar una porción. Tampoco aparecen letreros con texto.
+- **La foto:** todos los momentos parten de la foto de tu producto.
 
-- **Qué tan creativo es:** **Producto** (tu producto en su propia escena, con movimientos de cámara de comercial), **Ambiente** (tu mismo producto aparece en otro lugar que tiene sentido, como tu vitrina o una mesa de cumpleaños) u **Origen** (los ingredientes que se ven en la foto o que dice la descripción caen o flotan alrededor de tu producto). En todos los casos **tu producto no cambia de forma, no se corta ni cambia su decoración**, y no aparecen personas, manos ni letreros con texto.
-- **La foto de cada momento:** desde el 2026-11-25, todos los momentos parten de la foto de tu producto (antes podía elegir entre tus fotos).
+> La plantilla del nicho trae también otras formas (Rápida, Clásica, Plano único y Plano extendido), pero en esta versión ninguna se usa.
 
-Arriba ves el tipo de video (por ejemplo, "Promoción") y el nombre del producto, y debajo el recuadro **La idea**, con la forma y la creatividad que eligió (por ejemplo, "La idea · Clásica · Ambiente") y la idea del video en una o dos frases. Debajo, una tarjeta por momento, en el orden en que se verán, con su número, su nombre y su duración (por ejemplo, "1. Gancho · 4 s" o "2. Toma 2 · 4 s"). La última es el **Cierre**, con tu logo, el precio o una frase y cómo pedirte (sección 12.6).
+Arriba ves el tipo de video (por ejemplo, "Promoción") y el nombre del producto, y debajo el recuadro **La idea**, que dice "La idea · Historia con ambiente y movimiento · Historia · Ambiente", con la idea del video en una o dos frases. Debajo, una tarjeta por momento, en el orden en que se verán: "1. Gancho · 6 s", "2. Toma 2 · 6 s" y "3. Cierre · 3 s".
 
 Entre un momento y otro, la imagen pasa con un fundido suave. Los textos aparecen en la parte de abajo, sin tapar el producto.
 
@@ -658,7 +681,7 @@ Al final está el **Texto de la publicación**: la descripción y los hashtags p
 > *Captura pendiente: formulario "Editar texto y correcciones".*
 
 1. Toca **Editar texto y correcciones** debajo del momento.
-2. En **Texto en pantalla**, escribe el nuevo texto. Debajo ves cuántas palabras llevas, por ejemplo **"4 de 6 palabras"**. El máximo depende de la forma del video (sección 12.3). Si te pasas, el contador se pone en rojo y no puedes guardar.
+2. En **Texto en pantalla**, escribe el nuevo texto. Debajo ves cuántas palabras llevas, por ejemplo **"4 de 7 palabras"**. El máximo es de **7 palabras** (sección 12.3); el campo, además, no deja escribir más de **200 caracteres**. Si te pasas de palabras, el contador se pone en rojo y no puedes guardar.
 3. Si quieres, en **¿Qué no quieres que aparezca?** escribe tus **correcciones** (sección 12.5).
 4. Toca **Guardar**. Para dejarlo como estaba, toca **Cancelar**.
 
@@ -675,11 +698,12 @@ Al final está el **Texto de la publicación**: la descripción y los hashtags p
 Si en la **Toma** de un momento hay algo que no te gusta, o que tu producto no tiene, escríbelo en **¿Qué no quieres que aparezca?**. Por ejemplo: "que no tenga hojas de menta" o "que la torta no esté sobre una mesa de madera".
 
 - Escribe con tus palabras, en una o dos frases. Admite hasta **300 caracteres**. Sin emojis ni palabras prohibidas.
-- **Al crear tu video, la IA ajusta la toma con tus correcciones** antes de crear el clip (debajo del campo dice "La IA ajustará la toma con tus correcciones al crear tu video."). Respeta igual las reglas de siempre: tu producto no cambia de forma ni de decoración, y no aparecen manos ni personas.
+- **Al crear tu video, la IA ajusta la toma con tus correcciones** antes de crear el clip (debajo del campo dice "La IA ajustará la toma con tus correcciones al crear tu video."). Se aplican una sola vez, antes del primer clip de ese momento. Respeta igual las reglas de siempre: tu producto no cambia de forma ni de decoración, y no aparecen manos ni personas.
+- **Si la IA no logra aplicar tus correcciones** al crear el video, el clip sale con la toma original y tus correcciones quedan guardadas: se aplicarán cuando regeneres ese momento en la revisión (sección 13.4).
 - Guardar correcciones **no gasta nada**. La tarjeta muestra **Correcciones: …** debajo del texto.
 - Para borrarlas, vacía el campo y toca **Guardar**.
 
-> **Ya no se cambia la foto de un momento** (desde el 2026-11-25): cada producto tiene una sola foto y todos los momentos parten de ella. Si quieres otra foto, cámbiala en el [catálogo](#73-editar-un-producto) antes de crear el video.
+> **La foto de un momento no se cambia:** cada producto tiene una sola foto y todos los momentos parten de ella. Si quieres otra foto, cámbiala en el [catálogo](#73-editar-un-producto) antes de crear el video.
 
 ### 12.6 El cierre: precio o frase
 
@@ -697,6 +721,7 @@ La tarjeta del cierre muestra:
 - **Llamado:** cómo pedir, según lo que marcaste en "¿Cómo te piden?" de tu perfil. Si tienes varias opciones, se usa la primera de esta lista: "Pide por WhatsApp", "Pide en nuestra web", "Pídelo por delivery", "Te esperamos en *tu distrito*". Si vendes por WhatsApp o por tu web, el cierre muestra también tu número y tu página web.
 - **Ubicación:** tu distrito o, si en el chat dijiste dónde estás (por ejemplo, "nuestro local está en Plaza Lima Sur, Chorrillos"), ese lugar: "Plaza Lima Sur, Chorrillos". No se repite si el llamado ya lo dice.
 - **WhatsApp:** tu número, si vendes por WhatsApp.
+- **Web:** tu página web, si vendes por web.
 
 Al lado ves una vista pequeña del cierre: tu logo, el texto grande y el llamado sobre la foto de tu local o sobre tus dos colores. En el video, si no subiste la foto del local, el fondo es el final del último momento con tu producto, desenfocado y más oscuro, y el llamado va en el color de tu marca.
 
@@ -713,8 +738,9 @@ Tu propuesta siempre la escribe la IA: ya no hay "propuesta básica" con textos 
 
 - **Si el servicio de IA no responde,** AutoReel lo vuelve a intentar solo durante unos 5 minutos. Si no lo logra, verás: "No pudimos escribir tu guion con IA. Inténtalo de nuevo en un rato. Puedes reintentarlo abajo."
 - **Si la IA no logra textos que cumplan las reglas** (por ejemplo, sin inventar precios ni usar tus palabras prohibidas), verás: "No logramos escribir un guion que cumpla las reglas. Inténtalo de nuevo. Puedes reintentarlo abajo."
+- **Si hubo otro problema inesperado,** verás: "Tuvimos un problema al preparar tu guion. Inténtalo de nuevo. Puedes reintentarlo abajo."
 
-En los dos casos, toca **Reintentar**. Debajo del botón dice "Volveremos a escribir tu propuesta. **No usa tu video de hoy.**" La pantalla vuelve a "Estoy preparando tu propuesta…".
+En los tres casos, toca **Reintentar**. Debajo del botón dice "Volveremos a escribir tu propuesta. **No usa tu video de hoy.**" La pantalla vuelve a "Estoy preparando tu propuesta…".
 
 En Mis videos, mientras tanto, la propuesta aparece como **Con problemas**. Si sigue fallando, avísale al administrador de AutoReel.
 
@@ -725,7 +751,7 @@ En Mis videos, mientras tanto, la propuesta aparece como **Con problemas**. Si s
 Cuando la propuesta te guste, toca **Crear mi video**, debajo de la propuesta. Debajo del botón ves "Usarás tu video de hoy." (si tu plan tiene más de un video por día: "Usarás 1 de tus *N* videos de hoy.").
 
 - Al tocarlo, **se usa tu video del día** y AutoReel empieza a crear el video (sección 13.1). Desde ese momento la propuesta ya no se puede cambiar; podrás ajustar los textos, las correcciones y el precio en la revisión (sección 13.6).
-- **Si ya usaste tu video de hoy**, el botón se ve desactivado con el texto "Ya usaste tu video de hoy. Mañana tienes uno nuevo." Tu propuesta queda guardada en **Mis videos**: al día siguiente la abres y tocas **Crear mi video**.
+- **Si ya usaste tu video de hoy**, el botón se ve desactivado con el texto "Ya usaste tu video de hoy. Mañana tienes uno nuevo." (este texto del botón sale así aunque tu plan tenga varios videos por día). Tu propuesta queda guardada en **Mis videos**: al día siguiente la abres y tocas **Crear mi video**.
 - **Si tu video usa un beneficio del administrador** (otro plan, por algunos videos) y el beneficio ya se usó por completo o terminó, verás "Este video se creó con un beneficio que ya se usó por completo. Descártalo y crea otro con tu plan." (o "…que ya terminó…"). Descarta la propuesta y crea otro video: usará tu plan de siempre.
 - **Si por ahora no se pueden crear clips con IA**, el botón también se ve desactivado, con el texto "Por ahora no podemos crear clips con IA. Inténtalo en un rato: tu propuesta queda guardada." No se usa tu video del día. Vuelve más tarde desde **Mis videos** y toca **Crear mi video**. Si sigue así, avísale al administrador de AutoReel.
 
@@ -744,7 +770,8 @@ Al descartarla, vas a **Mis videos**, donde aparece como **Descartado**. Ya no s
 
 | Mensaje que ves | Qué significa | Qué hacer |
 |---|---|---|
-| "Este plano admite hasta 6 palabras, para que se lea en el video." | El texto es muy largo para leerse en pantalla. | Acórtalo. |
+| "Este plano admite hasta 7 palabras, para que se lea en el video." | El texto es muy largo para leerse en pantalla. | Acórtalo. |
+| "Este plano admite hasta 200 caracteres." | El texto pasa de 200 caracteres. | Acórtalo. |
 | "Escribe el texto de este plano." | Dejaste vacío el texto del gancho (el momento 1). | Escribe algo o toca **Cancelar**. |
 | "Quita los emojis, los saltos de línea y los símbolos especiales: no se pueden mostrar en el video." | El texto o el precio tiene emojis, varias líneas o símbolos que las letras del video no tienen. Las tildes, la ñ, ¿, ¡ y el símbolo € sí se pueden usar. | Escríbelo en una sola línea, sin emojis ni símbolos raros. |
 | "No podemos usar "…" en tus videos. Escríbelo de otra forma." | El texto o el precio tiene una palabra prohibida (de AutoReel o de tu perfil). | Usa otras palabras. |
@@ -752,13 +779,14 @@ Al descartarla, vas a **Mis videos**, donde aparece como **Descartado**. Ya no s
 | "La frase admite hasta 6 palabras y 40 caracteres, para que se lea en el video." | La frase del cierre es muy larga. | Acórtala. |
 | "No pudimos escribir tu guion con IA. Inténtalo de nuevo en un rato. Puedes reintentarlo abajo." | El servicio de IA no respondió durante unos minutos (sección 12.7). | Toca **Reintentar**. No usa tu video de hoy. |
 | "No logramos escribir un guion que cumpla las reglas. Inténtalo de nuevo. Puedes reintentarlo abajo." | La IA no logró textos que cumplan las reglas (sección 12.7). | Toca **Reintentar**. No usa tu video de hoy. |
+| "Tuvimos un problema al preparar tu guion. Inténtalo de nuevo. Puedes reintentarlo abajo." | Hubo un problema inesperado al preparar la propuesta (sección 12.7). | Toca **Reintentar**. No usa tu video de hoy. |
 | "Las correcciones admiten hasta 300 caracteres." | Las correcciones son muy largas. | Acórtalas. |
 | "Este video se creó con un beneficio que ya se usó por completo. Descártalo y crea otro con tu plan." (o "…que ya terminó…") | El beneficio con el que se creó la propuesta ya no tiene videos (sección 12.8). | Descarta la propuesta y crea otro video. |
 | "Este video ya no se puede cambiar." | La propuesta se descartó o ya se está creando el video (por ejemplo, desde otra pestaña). | Recarga la página. |
-| "Ya usaste tu video de hoy. Mañana tienes uno nuevo." | Ya creaste el video de hoy (sección 11). | Guarda la propuesta: mañana la abres desde **Mis videos** y tocas **Crear mi video**. |
+| "Ya usaste tu video de hoy. Mañana tienes uno nuevo." (o "Ya usaste tus *N* videos de hoy. Mañana tienes otros nuevos.") | Ya creaste el video de hoy (sección 11). | Guarda la propuesta: mañana la abres desde **Mis videos** y tocas **Crear mi video**. |
 | "Por ahora no podemos crear clips con IA. Inténtalo en un rato: tu propuesta queda guardada." | En este momento AutoReel no puede crear los clips de tu video (sección 12.8). | Vuelve más tarde. Si sigue así, avísale al administrador. |
-| "Descartaste esta propuesta." | La propuesta está descartada. | Crea otro video desde **Inicio**. |
-| Un aviso rojo que termina en "Crea otro desde el inicio." (por ejemplo, "El producto de este video ya no existe o no tiene foto. Crea otro video desde el inicio.") | No se pudo armar la propuesta, y reintentar no lo arreglaría. | Toca **Crear otro video**. |
+| "Descartaste esta propuesta." | La propuesta está descartada. Este mismo aviso aparece también si descartaste un video ya creado. | Toca **Crear otro video** o empieza desde **Inicio**. |
+| Un aviso rojo que termina en "Crea otro desde el inicio." (por ejemplo, tal como se ve: "El producto de este video ya no existe o no tiene foto. Crea otro video desde el inicio. Crea otro desde el inicio.", con la última frase repetida) | No se pudo armar la propuesta, y reintentar no lo arreglaría. | Toca **Crear otro video**. |
 
 ---
 
@@ -788,14 +816,16 @@ Verás **"Creando tu video"** con mensajes que van cambiando (por ejemplo, "Esta
 | **Creando el clip…** | AutoReel está creando el clip de ese momento. |
 | **Listo** | El clip de ese momento ya está. |
 
+Al final de la lista hay una fila más, **"4. Cierre con tu marca"**, que dice **En espera** mientras se crean los clips y **Armando…** cuando se arma el video. (El número de esa fila está fijo en 4: con la forma actual el cierre es el momento 3, así que la lista pasa de "2." a "4.".)
+
 Cuando todos los clips están, la pantalla cambia a **"Armando tu video"**: "Le estamos poniendo los textos, tu logo y la música…".
 
-- **Suele tardar unos minutos.** La pantalla se actualiza sola; no tienes que recargarla.
+- **Suele tardar unos minutos.** Cada clip tiene **2 intentos** y AutoReel espera hasta unos **10 minutos** por cada uno; en total, la creación de los clips tiene un plazo de **20 minutos**. La pantalla se actualiza sola cada pocos segundos; no tienes que recargarla.
 - **Puedes salir.** Cierra la página o usa otra sección: tu video te esperará en **Mis videos** (sección 14).
 
 ### 13.2 El aviso "Tu video está listo"
 
-Si sigues usando AutoReel mientras se crea el video (en el catálogo, en Ajustes o en Mis videos), cuando termine aparece arriba de la pantalla el aviso **"Tu video de *producto* está listo."** con el enlace **Verlo**. Para cerrarlo, toca **×**. Al abrir el video, el aviso desaparece.
+Si sigues usando AutoReel mientras se crea el video (en cualquier sección: Inicio, el catálogo, Ajustes o Mis videos), cuando termine aparece arriba de la pantalla el aviso **"Tu video de *producto* está listo."** con el enlace **Verlo**. Para cerrarlo, toca **×**. Al abrir el video, el aviso desaparece.
 
 - Si algo salió mal, el aviso dice "No pudimos terminar tu video de *producto*." con el enlace **Ver detalle** (sección 13.10).
 - El aviso solo aparece en la pestaña del navegador donde tenías AutoReel abierto. **AutoReel no envía correos ni mensajes al celular.** Si cerraste la página, entra a **Mis videos**: tu video aparece como **Listo**.
@@ -804,9 +834,14 @@ Si sigues usando AutoReel mientras se crea el video (en el catálogo, en Ajustes
 
 > *Captura pendiente: revisión del video con el reproductor.*
 
-Al abrir tu video listo verás "Tu video está listo. Míralo y, si quieres, cambia un texto o corrige un momento y vuelve a generarlo." y el **reproductor** vertical. Toca ▶ para verlo.
+Al abrir tu video listo verás, de arriba abajo:
 
-Justo debajo del video está el **Texto de la publicación** (la descripción y los hashtags), para que lo copies al subir tu Reel a Instagram. Después están la idea y las tarjetas de los momentos, igual que en la propuesta, con estas opciones:
+1. El mensaje "Tu video está listo. Míralo y, si quieres, cambia un texto o corrige un momento y vuelve a generarlo."
+2. El recuadro **La idea** (sección 12.3).
+3. El **reproductor** vertical. Toca ▶ para verlo.
+4. Justo debajo del video, el **Texto de la publicación** (la descripción y los hashtags), para que lo copies al subir tu Reel a Instagram.
+5. Si la última regeneración falló, un aviso rojo (sección 13.4).
+6. Las tarjetas de los momentos, igual que en la propuesta, con estas opciones:
 
 | Opción | Qué hace | ¿Gasta algo? |
 |---|---|---|
@@ -858,22 +893,23 @@ Se hace igual que en la propuesta (secciones 12.4 a 12.6), con las mismas reglas
 - **Texto de un momento:** en **Editar texto y correcciones**, toca **Guardar** y luego **Listo**: el video se arma de nuevo con el cambio (verás **"Armando tu video"** un momento). **No gasta regeneraciones.** Si en cambio tocas **Regenerar plano**, el texto nuevo se aplica junto con el clip nuevo (sección 13.4).
 - **Correcciones:** al guardarlas no cambia nada todavía ("La IA ajustará la toma con tus correcciones cuando regeneres el plano."); se aplican al tocar **Regenerar plano**. Guardarlas no gasta nada.
 - **Precio o frase del cierre:** al guardar, el video se arma de nuevo. **No gasta regeneraciones.**
-- **Foto:** ya no se cambia en el video (desde el 2026-11-25).
+- **Foto:** no se cambia en el video. Si quieres otra foto, cámbiala en el catálogo y crea un video nuevo.
 
 Si el cambio no se pudo aplicar, verás: "No pudimos aplicar tu último cambio; tu video anterior sigue disponible. Inténtalo de nuevo." Tu video anterior no se pierde.
 
 ### 13.7 Aprobar
 
-Cuando el video te guste, toca **Aprobar mi video**.
+Cuando el video te guste, toca **Aprobar mi video**. **No pide confirmación:** el video queda aprobado al instante.
 
 - La pantalla dice "Aprobaste tu video. Ya puedes descargarlo." y muestra el reproductor y el botón **Descargar**.
 - **Un video aprobado ya no se puede cambiar.** Revisa bien antes de aprobar.
 - En Mis videos aparece como **Aprobado**.
+- Al final de la página aparece el enlace **Crear otro video**, que te lleva a **Inicio**.
 - Para publicarlo, [descárgalo](#138-descargar) y súbelo a Instagram a mano, con el texto de la publicación que ves debajo del video. Publicar desde AutoReel queda fuera de esta versión (sección 15).
 
 ### 13.8 Descargar
 
-Toca **Descargar** en la revisión o en un video aprobado. Se descarga el archivo **MP4** del Reel, con un nombre como `autoreel-torta-tres-leches-de-fresa-15.mp4`.
+Toca **Descargar** en la revisión o en un video aprobado. Se descarga el archivo **MP4** del Reel, con un nombre como `autoreel-torta-tres-leches-de-fresa-15.mp4`: el nombre del producto (en minúsculas, sin tildes y con guiones) y, al final, el **número del video** en AutoReel (en el ejemplo, el video 15; no son los segundos).
 
 - En el celular, el archivo queda en la carpeta de descargas (o en **Archivos**, en el iPhone). Desde allí lo puedes subir a Instagram a mano o compartir por WhatsApp.
 - Cada toque de **Descargar** genera un enlace nuevo, que dura 15 minutos. Si la descarga se corta, vuelve a tocar el botón.
@@ -933,9 +969,15 @@ Toca un video para abrirlo. Si todavía no tienes ninguno, verás "Todavía no t
 
 ## 15. Publica en Instagram
 
-**Publicar desde AutoReel queda fuera de esta versión** (decisión del 2026-11-25, ADR 0026). [Descarga tu video](#138-descargar) y súbelo a Instagram a mano: abre Instagram, crea un Reel con el archivo descargado y pega el **Texto de la publicación** que ves debajo de tu video. Ajustes ya no muestra la opción de Instagram.
+**Publicar desde AutoReel queda fuera de esta versión** (decisión del 2026-11-25, [ADR 0026](proyecto/decisiones/0026-edicion-con-correcciones-y-mejoras-del-admin.md)). Para publicar tu Reel:
 
-Lo previsto para una versión futura (secciones 6.3 y 11.3 de la especificación):
+1. [Descarga tu video](#138-descargar) desde la revisión o desde el video aprobado.
+2. Copia el **Texto de la publicación** que ves debajo de tu video (selecciónalo y cópialo: no hay botón de copiar).
+3. Abre Instagram, crea un **Reel** con el archivo descargado y pega el texto en la descripción.
+
+Ajustes no muestra ninguna opción de Instagram.
+
+Lo previsto para una versión futura (secciones 6.3 y 11.3 de la [especificación](proyecto/especificacion.md)):
 
 - **Primero, conecta tu cuenta** profesional de Instagram desde Ajustes.
 - **Antes de publicar**, edita la descripción y los hashtags si quieres.
