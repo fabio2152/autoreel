@@ -53,7 +53,7 @@ Las dos opciones habituales dejaron de servir en 2026:
   - La firma se verifica de verdad: una URL firmada con otro `Content-Type` u otro tamaño da 403, igual que en S3.
   - El mismo adaptador `S3Almacen` sirve en local y en AWS; cambiar de servicio es configuración, no código (regla 3).
 - **Negativas y riesgos:**
-  - SeaweedFS **no es S3**: puede diferir en detalles (mensajes de error, CORS, reglas de ciclo de vida, cifrado). Las reglas de CORS y de expiración del bucket solo se configuran y prueban en AWS (`docs/despliegue-aws.md`, fase 8).
+  - SeaweedFS **no es S3**: puede diferir en detalles (mensajes de error, CORS, reglas de ciclo de vida, cifrado). Las reglas de CORS y de expiración del bucket solo se configuran y prueban en AWS (`docs/proyecto/despliegue-aws.md`, fase 8).
   - Hay que mantener la versión fija de la imagen y revisarla al actualizar dependencias.
   - Para probar desde el celular (RNF-03) hay que definir `S3_ENDPOINT_PUBLICO` con la IP del equipo y publicar el puerto 8333 en la red local mientras se prueba (ver `README.md`).
 - **Cuándo revisar esta decisión:** si SeaweedFS deja de publicar imágenes, si aparece una diferencia con S3 que afecte al flujo de subida o si el proyecto necesita emular otros servicios de AWS en local.

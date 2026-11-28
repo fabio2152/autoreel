@@ -18,6 +18,14 @@ Paso a paso para agregar un rubro nuevo a AutoReel (por ejemplo, cafeterías o f
 > - `movimientos.json` suma `plantillaDeToma`, `negativos`, `minimoPlanosCamara3d` y `camara3d` por movimiento, y `prohibiciones` pasa a frases para el final del prompt. El prompt completo del modelo de video sale del paquete (sección 4.5).
 > - `guion.md` pide el objeto **`cierre`** (precio, frase y ubicación) y tiene marcadores nuevos (sección 4.7).
 >
+> **Actualización del 2026-11-28 (cambios del 2026-11-25: guion flexible, modos de tomas y edición con correcciones; ADR 0022, 0024, 0025 y 0026):**
+> - **Una sola foto por producto** (`FOTO_1`, migración `V15`). La IA la ve al escribir el guion.
+> - **`plantilla.json` ya no tiene planos fijos:** define `estructuras`, `modosDeToma` y `modoDeTomasPorDefecto` (sección 4.4). Hoy el único modo es `HISTORIA_EN_MOVIMIENTO`: 2 tomas de 6 s y un cierre de 3 s, con creatividad Ambiente.
+> - **La IA escribe la toma de cada plano** (en inglés) y `Movimientos.promptDeToma(toma, creatividad)` la pone en la `plantillaDeToma` en lugar de `{instruccion}`. `movimientos.json` suma `creatividades` (`PRODUCTO`, `AMBIENTE` y `ORIGEN`, con `guia`, `prohibicionesExtra` y `negativosExtra`) y ya no tiene `minimoPlanosCamara3d` (sección 4.5).
+> - **Archivo nuevo `correccion-toma.md`** y método nuevo `instruccionesCorreccion()` en `PaqueteNicho`: las instrucciones para que Gemini reescriba una toma con las correcciones del negocio ("¿Qué no quieres que aparezca?"), con los marcadores `{toma}`, `{descripcionToma}` y `{correcciones}` (sección 4.10).
+> - **`guion.md`** usa marcadores nuevos (`{estructuras}`, `{creatividades}`, `{modoDeTomas}`, `{fotos}`) y ya no `{plantilla}`, `{movimientos}` ni `{minimoPlanosCamara3d}` (sección 4.7).
+> - El chat ya no pregunta por las tomas, y los textos hablan de "la foto" (por ejemplo, `catalogoVacio`).
+>
 > Otros nichos están **fuera del alcance del MVP** (sección 21; RF-33 es de prioridad F). La guía existe para que el diseño quede listo para crecer. Decisiones de fondo: ADR 0011 (contenido en JSON), ADR 0012 (agrupación de mensajes), ADR 0013 (el MVP no usa temporadas), ADR 0014 (procesador de guiones), ADR 0016 (composición con FFmpeg) y ADR 0017 (proveedores de Google).
 
 ---
@@ -43,8 +51,8 @@ Por eso, un nicho nuevo es **otro paquete**: una clase que implementa `PaqueteNi
 | `PlantillaVideo`, `Movimientos`, `Vocabulario` | `nicho/dominio/` | Records que se leen de `plantilla.json`, `movimientos.json` y `vocabulario.json` (secciones 4.4 a 4.6). `PlantillaVideo.validar(...)` revisa la plantilla al arrancar. |
 | `Texto` | `nicho/dominio/Texto.java` | Reglas de texto comunes: `normalizar` (minúsculas, sin tildes, conserva la "ñ"), `contieneFrase` (una frase prohibida como secuencia de palabras completas), `contarPalabras` (cuenta lo que tiene al menos una letra o un número: "S/ 65" son 2), `tieneCaracteresNoDibujables` y `soloDibujable`. Desde la fase 5, lo dibujable es una **lista blanca**: U+0020–007E, U+00A0–00FF (incluye á, ñ, ¿, ¡) y ‘ ’ “ ” – — … €; todo lo demás (emojis, saltos de línea, otros alfabetos) no se puede dibujar. Las usan el validador, la edición del storyboard y la composición (y, hasta el 2026-11-12, el guion de respaldo). |
 | `PistaDelNicho` | `nicho/dominio/PistaDelNicho.java` | `record PistaDelNicho(estilo, nombre, archivo, duracionSegundos, licencia)`: una pista de `musica.json` (sección 4.8). |
-| `PaquetePasteleria` | `nicho/pasteleria/PaquetePasteleria.java` | `@Component` que lee y valida al arrancar los ocho archivos de `nichos/pasteleria/`, las tipografías de `fuentes/` y que existan las pistas de `musica/`. |
-| Archivos del paquete | `backend/src/main/resources/nichos/pasteleria/` | `onboarding.json` (estilos y preguntas), `temporadas.json`, `chat.json` (guion del chat), `plantilla.json` (planos del video y tipografías), `movimientos.json`, `vocabulario.json`, `musica.json` (pistas por estilo) y `guion.md` (instrucciones del modelo de texto); las carpetas `fuentes/` (TTF con su licencia OFL) y `musica/` (pistas `.m4a`). |
+| `PaquetePasteleria` | `nicho/pasteleria/PaquetePasteleria.java` | `@Component` que lee y valida al arrancar los nueve archivos de `nichos/pasteleria/` (desde el 2026-11-25, también `correccion-toma.md`), las tipografías de `fuentes/` y que existan las pistas de `musica/`. |
+| Archivos del paquete | `backend/src/main/resources/nichos/pasteleria/` | `onboarding.json` (estilos y preguntas), `temporadas.json`, `chat.json` (guion del chat), `plantilla.json` (planos del video y tipografías), `movimientos.json`, `vocabulario.json`, `musica.json` (pistas por estilo), `guion.md` (instrucciones del modelo de texto) y, desde el 2026-11-25, `correccion-toma.md` (instrucciones para reescribir una toma con correcciones); las carpetas `fuentes/` (TTF con su licencia OFL) y `musica/` (pistas `.m4a`). |
 | `BibliotecaMusical` | `video/aplicacion/BibliotecaMusical.java` | Al arrancar, sube al almacenamiento las pistas de todos los paquetes (`musica/{nicho}/{archivo}`) y crea las filas que falten en `pista_musical` (migración `V6__generacion.sql`). Al aprobar el storyboard elige una pista activa del estilo del negocio y la guarda en `video.pista_musical_id`, para que recomponer use la misma. |
 | Generación y composición | `video/aplicacion/`, `video/infraestructura/` | Genéricas: `ServicioGeneracion` pide a `Movimientos.promptDeToma` el prompt de cada clip (desde el 2026-11-12: la `plantillaDeToma` con la `instruccion` del movimiento y las `prohibiciones`) y le pasa los `negativos` al modelo de video (sin respaldo sin IA: un plano sin clip deja el video en `ERROR`, o conserva el clip anterior en una regeneración); `ServicioComposicion` y `FfmpegComponedor` usan los `segundos` de la plantilla, los `llamados`, la tipografía del estilo y la pista. No tienen nada de Pastelería. |
 | Guion y storyboard | `video/aplicacion/`, `video/dominio/` | Genéricos: `InstruccionesDelGuion` llena `guion.md` y arma el esquema JSON de la respuesta; `ValidadorDeGuion` (RN-21 a RN-24; desde el 2026-11-12 también el cierre y la variedad de movimientos) lee la plantilla, los movimientos y el vocabulario del paquete (`GuionDeRespaldo` se borró el 2026-11-12); `ServicioVideos` aplica los mismos límites al editar el storyboard. No tienen nada de Pastelería. |
@@ -79,7 +87,7 @@ El onboarding y Ajustes dibujan cada pregunta con `componentes/CampoPregunta.tsx
   - Pasos del chat (`video/aplicacion/RespuestasDelChat`): `tipoVideo`, `producto`, `especial`, `precio` y `extra`. Todo nicho los pregunta con esos ids. `CreadorDeVideos` exige `producto` y `tipoVideo` al completarse la conversación. Si el paso `tipoVideo` tiene `opcionLibre` y el negocio escribió, `LectorDeDatosDelVideo` lee además `tipoVideoLibre` y el guion recibe "{texto de la opción}. Lo que pidió el negocio: {lo que escribió}".
   - Preguntas del onboarding (`video/aplicacion/CamposDelPerfil`): `especialidad`, `publico`, `ciudad`, `distrito`, `canales`, `whatsapp`, `horario`, `distintivo` y `palabrasProhibidas`, más la opción `WHATSAPP` de `canales` (el cierre muestra el número). Una pregunta que falte llega al guion como "(no lo indicó)".
   - `PaquetePasteleria.validarVideo()` busca la pregunta `canales` y el paso `tipoVideo` por esos nombres.
-- **Las tres fotos del producto** son las de `catalogo/dominio/TipoFoto`: `DETALLE`, `ENTERO` y `PORCION`. Son comunes a todos los nichos, y el campo `foto` de la plantilla debe usar una de ellas.
+- **La foto del producto** es la de `catalogo/dominio/TipoFoto`: desde `V15` (ADR 0026) hay un solo tipo, `FOTO_1`, común a todos los nichos. (Hasta el 2026-11-25 eran tres fotos, `DETALLE`, `ENTERO` y `PORCION`, y luego `FOTO_1` a `FOTO_3`; la plantilla ya no tiene un campo `foto`.)
 
 ---
 
@@ -103,6 +111,7 @@ public interface PaqueteNicho {
     Movimientos movimientos();                // movimientos de cámara permitidos
     Vocabulario vocabulario();                // tonos, frases prohibidas y palabras de promoción
     String instruccionesGuion();              // guion.md, con marcadores {así}
+    String instruccionesCorreccion();         // correccion-toma.md: reescribir una toma con correcciones (desde el 2026-11-25)
     byte[] tipografia(String estilo);         // TTF de los textos del video para un estilo (P-05)
     List<PistaDelNicho> pistas();             // pistas de música de musica.json (P-02)
     byte[] leerPista(PistaDelNicho pista);    // contenido de una pista de la carpeta musica/
@@ -118,8 +127,8 @@ public interface PaqueteNicho {
 }
 ```
 
-- Los métodos por defecto son comunes: un paquete nuevo solo implementa los trece abstractos.
-- Quien llama a `temporadasVigentes` y `fechasEspecialesProximas` pasa `LocalDate.now(reloj)` con el `Clock` de `America/Lima` (`ConfiguracionReloj`). Hoy solo `NichoController` usa `temporadasVigentes` (las manda en `GET /api/nicho/configuracion`, aunque ninguna pantalla las muestra). **El MVP no usa temporadas** (ADR 0013): el carrusel no se ordena por temporada, no hay botón "Fecha especial" y, desde el 2026-11-06, el catálogo tampoco las pide ni las muestra. Los dos cálculos quedan listos, con sus pruebas, para cuando se retomen (V13 y RF-31; sección 10 de `docs/plan-de-desarrollo.md`).
+- Los métodos por defecto son comunes: un paquete nuevo solo implementa los catorce abstractos (trece hasta el 2026-11-25, antes de `instruccionesCorreccion`).
+- Quien llama a `temporadasVigentes` y `fechasEspecialesProximas` pasa `LocalDate.now(reloj)` con el `Clock` de `America/Lima` (`ConfiguracionReloj`). Hoy solo `NichoController` usa `temporadasVigentes` (las manda en `GET /api/nicho/configuracion`, aunque ninguna pantalla las muestra). **El MVP no usa temporadas** (ADR 0013): el carrusel no se ordena por temporada, no hay botón "Fecha especial" y, desde el 2026-11-06, el catálogo tampoco las pide ni las muestra. Los dos cálculos quedan listos, con sus pruebas, para cuando se retomen (V13 y RF-31; sección 10 de `docs/proyecto/plan-de-desarrollo.md`).
 - Quién usa cada método: `ServicioPerfil` (`admiteEstilo` → `ESTILO_INVALIDO`; `preguntasOnboarding` con `ValidadorDeRespuestas`), `ServicioCatalogo` (`admiteTemporada` → `TEMPORADA_INVALIDA`), `ServicioChat` (`guionDelChat`), `NichoController`, `ServicioGestionNegocios` y, desde la fase 4, el módulo `video`. `LectorDeDatosDelVideo` toma el paquete del negocio con `RegistroDeNichos.de(...)`; `InstruccionesDelGuion`, `ValidadorDeGuion`, `ServicioGuion` y `ServicioVideos` usan `plantillaVideo`, `movimientos`, `vocabulario` e `instruccionesGuion`.
 - Desde la fase 5:
   - `ServicioGeneracion` usa `movimientos` para el modelo de video: desde el 2026-11-12, `promptDeToma(movimiento)` y `negativos()` (antes, la `instruccion` y las `prohibiciones`).
@@ -205,13 +214,13 @@ Todos los errores de formato responden 400 `RESPUESTA_INVALIDA`; una respuesta c
 
 - **El guion** recibe el texto tal cual: `LectorDeDatosDelVideo` traduce cada valor al `texto` de su opción y, si no es una opción, lo deja como lo escribió el negocio ("Familias, Bodas en la playa").
 - **El cierre** solo usa los `llamados` de las opciones de `canales` (sección 4.4). Un canal escrito en "Otros" no tiene llamado: si es el único que marcó el negocio, el cierre queda sin llamado.
-- **El panel** lo muestra en el detalle del negocio. La idea de volver opciones las respuestas más repetidas está en la sección 10.1 de `docs/plan-de-desarrollo.md`.
+- **El panel** lo muestra en el detalle del negocio. La idea de volver opciones las respuestas más repetidas está en la sección 10.1 de `docs/proyecto/plan-de-desarrollo.md`.
 
 Preguntas reales de Pastelería (sección 7.1): paso 2: `especialidad` (selección, 5 opciones y "Otros" de 40), `publico` (selección, 4 opciones y "Otros" de 40), `ciudad` (texto, 60), `distrito` (texto, 60), `canales` (selección: `WHATSAPP`, `DELIVERY`, `TIENDA` y "Otros" de 40), `whatsapp` (teléfono, obligatoria si `canales` contiene `WHATSAPP`) y `horario` (texto, 120); paso 3: `distintivo` ("¿Qué te diferencia?", texto, 80) y `palabrasProhibidas` (texto, 300, separadas por comas). Todas las del paso 2 son obligatorias salvo `whatsapp`, que es condicional.
 
 ### 4.2 `temporadas.json`
 
-> **Estado:** el archivo **sigue siendo obligatorio** y se valida al arrancar, pero el MVP no usa las temporadas (ADR 0013). Desde el 2026-11-06 el catálogo no las pide ni las muestra: todo producto nuevo queda con `TODO_EL_ANIO`, y los que ya tenían otras las conservan. Se mantienen para retomar las fechas especiales en el chat, las temporadas en el carrusel (V13) y el calendario (RF-31), sin migrar datos (sección 10 de `docs/plan-de-desarrollo.md`). Un nicho nuevo debe traer al menos la temporada `TODO_EL_ANIO`.
+> **Estado:** el archivo **sigue siendo obligatorio** y se valida al arrancar, pero el MVP no usa las temporadas (ADR 0013). Desde el 2026-11-06 el catálogo no las pide ni las muestra: todo producto nuevo queda con `TODO_EL_ANIO`, y los que ya tenían otras las conservan. Se mantienen para retomar las fechas especiales en el chat, las temporadas en el carrusel (V13) y el calendario (RF-31), sin migrar datos (sección 10 de `docs/proyecto/plan-de-desarrollo.md`). Un nicho nuevo debe traer al menos la temporada `TODO_EL_ANIO`.
 
 ```json
 {
@@ -261,7 +270,7 @@ El guion del chat del video del día (sección 7.3, RN-16): preguntas fijas, en 
     "muyLarga": "Es mucho texto para un video de 15 segundos. ¿Me lo resumes en menos de 500 caracteres?",
     "precioObligatorio": "Como es una promoción, necesito el precio o la promoción tal como quieres que aparezca. …",
     "productoNoDisponible": "Ese producto ya no está disponible. Elige otro o sube uno nuevo.",
-    "catalogoVacio": "Todavía no tienes productos con sus tres fotos. Súbelo ahora mismo.",
+    "catalogoVacio": "Todavía no tienes productos con su foto. Súbelo ahora mismo.",
     "cierre": "¡Listo! Estoy preparando tu propuesta…",
     "aviso": "Este chat está diseñado para recibir respuestas, no para recibir preguntas."
   },
@@ -347,7 +356,7 @@ Un sí/no que no se escribe (`obligatoria`, `omitible`) vale `false`. `obligator
 | `tipo` | Cómo responde el usuario | Qué se guarda en `respuestas` | ¿Se agrupa? |
 |---|---|---|---|
 | `BOTONES` | Toca una opción (`{"opcion": "PROMOCION"}`); otra responde 400 `OPCION_INVALIDA`. Con `opcionLibre`, también puede escribir (`{"texto": "…"}`). | El `valor` de la opción. Si escribió: el `valor` de `opcionLibre` y, en `<id>Libre`, su texto | No: un texto escrito en un paso de botones es una sola respuesta |
-| `PRODUCTO` | Elige del carrusel (`{"productoId": 12}`) o sube uno nuevo con sus tres fotos (`{"productoNuevo": {…, "guardarEnCatalogo": true}}`). | El id del producto | No |
+| `PRODUCTO` | Elige del carrusel (`{"productoId": 12}`) o sube uno nuevo con su foto (`{"productoNuevo": {…, "guardarEnCatalogo": true}}`). | El id del producto | No |
 | `TEXTO` | Escribe uno o varios mensajes (`{"texto": "…"}`) o toca "No, gracias" (`{"omitir": true}`). | El texto agrupado sin espacios a los lados, o `null` si respondió que no u omitió | Sí: los mensajes con menos de 4 s entre sí son una respuesta (RN-17, ADR 0012) |
 
 Debe haber **exactamente un paso `PRODUCTO`**: el chat lo usa para el carrusel, la sugerencia, la revisión final del producto y el resumen.
@@ -379,6 +388,47 @@ Si el negocio escribió el tipo de video en lugar de tocar un botón:
 Pasos reales de Pastelería: `tipoVideo` (BOTONES: `PRODUCTO_ESTRELLA`, `PROMOCION`, `TORTAS_POR_ENCARGO`, `RECIEN_HORNEADO`; `opcionLibre` `PRODUCTO_ESTRELLA`), `producto` (PRODUCTO), `especial` (TEXTO, obligatoria, sugerencia `DESCRIPCION_PRODUCTO`), `precio` (TEXTO, omitible, obligatoria si `tipoVideo = PROMOCION`) y `extra` (TEXTO, omitible). Todos menos `producto` tienen `ejemplo`. Por decisión del usuario, no hay opción "Fecha especial" (ADR 0013); una fecha escrita a mano en `tipoVideo` solo llega al guion como contexto.
 
 ### 4.4 `plantilla.json`
+
+> *Cambio del 2026-11-25 (ADR 0022, 0024, 0025 y 0026), estado al 2026-11-28:* la plantilla **ya no tiene `planos` fijos**. La IA ve la foto del producto y escribe la toma de cada plano dentro de una **estructura** (cuántas tomas y cuántos segundos) y un **nivel de creatividad**. Desde el ADR 0025, el único modo de tomas es `HISTORIA_EN_MOVIMIENTO`: estructura Historia (2 tomas de 6 s y un cierre de 3 s, 15 s en total) y creatividad Ambiente, con el producto en movimiento. Se lee como `PlantillaVideo`. Versión real de Pastelería, abreviada:
+>
+> ```json
+> {
+>   "duracionVideo": 15,
+>   "estructuras": [
+>     { "id": "RAPIDA", "nombre": "Rápida", "descripcion": "…", "tomas": [3, 3, 3, 3], "cierre": 3, "maxPalabras": 5 },
+>     { "id": "CLASICA", "nombre": "Clásica", "descripcion": "…", "tomas": [4, 4, 4], "cierre": 3, "maxPalabras": 6 },
+>     { "id": "HISTORIA", "nombre": "Historia", "descripcion": "…", "tomas": [6, 6], "cierre": 3, "maxPalabras": 7 },
+>     { "id": "PLANO_UNICO", "nombre": "Plano único", "descripcion": "…", "tomas": [8], "cierre": 7, "maxPalabras": 8 },
+>     { "id": "EXTENDIDA", "nombre": "Plano extendido", "descripcion": "…", "tomas": [12], "cierre": 3, "maxPalabras": 8,
+>       "extender": true }
+>   ],
+>   "modoDeTomasPorDefecto": "HISTORIA_EN_MOVIMIENTO",
+>   "modosDeToma": [
+>     { "id": "HISTORIA_EN_MOVIMIENTO", "nombre": "Historia con ambiente y movimiento", "estructuras": ["HISTORIA"],
+>       "creatividades": ["AMBIENTE"], "transiciones": false, "indicacion": "Usa la estructura HISTORIA y la creatividad AMBIENTE: …" }
+>   ],
+>   "maxPalabrasCierre": 6,
+>   "llamados": { "WHATSAPP": "Pide por WhatsApp", "WEB": "Pide en nuestra web", "DELIVERY": "Pídelo por delivery",
+>                 "TIENDA": "Te esperamos en {distrito}" },
+>   "hashtagsBase": ["#pasteleria", "#postres", "#reposteria", "#dulces", "#antojo"],
+>   "maximoCaracteresPrecio": 40,
+>   "maximoCaracteresUbicacion": 40,
+>   "tipografias": { "CASERO": "Nunito-ExtraBold.ttf", "ELEGANTE": "PlayfairDisplay-Bold.ttf", "DIVERTIDO": "Fredoka-SemiBold.ttf" }
+> }
+> ```
+>
+> | Campo | Significado |
+> |---|---|
+> | `duracionVideo` | Duración total del video (15 s, RN-31). La suma de las `tomas` y el `cierre` de cada estructura debe dar ese valor. |
+> | `estructuras` | Las formas posibles del video (`Estructura`): `tomas` (segundos de cada toma con IA), `cierre` (segundos del cierre), `maxPalabras` (texto en pantalla de cada toma) y `extender` (la toma se alarga con Veo). Siguen en el archivo por si se retoman, aunque hoy solo se usa `HISTORIA`. |
+> | `modosDeToma` | Los modos que se pueden usar (`ModoDeTomas`): qué `estructuras` y `creatividades` puede elegir la IA, si hay `transiciones` con foto final y una `indicacion` que se suma a las instrucciones del guion. Hoy hay uno solo. |
+> | `modoDeTomasPorDefecto` | El modo que usan todos los videos. Desde el ADR 0025 el chat ya no pregunta por las tomas. |
+> | `maxPalabrasCierre` | Máximo de palabras de la **frase** del cierre que escribe la IA. |
+> | `llamados`, `hashtagsBase`, `maximoCaracteresPrecio`, `maximoCaracteresUbicacion`, `tipografias` | Igual que antes (tabla "Campos de la raíz", más abajo). `llamados` suma `WEB`. |
+>
+> **La foto:** desde `V15` (ADR 0026) cada producto tiene **una sola foto**, `FOTO_1`, y todas las tomas parten de ella. Ya no existen `DETALLE`, `ENTERO` ni `PORCION`, ni el campo `foto` por plano.
+>
+> Lo que sigue en esta sección describe la plantilla de **cuatro planos fijos** que se usó hasta el 2026-11-25. Se conserva como historia del diseño.
 
 La plantilla fija del video de 15 segundos (sección 7.4, ADR 0003): cuatro planos. La IA escribe los textos de los tres primeros y, desde el 2026-11-12, los del cierre; el sistema arma el cierre con ellos y el llamado. Se lee como `PlantillaVideo`. Versión real de Pastelería:
 
@@ -434,6 +484,8 @@ Hasta el 2026-11-12 la plantilla traía además los textos del guion de respaldo
 | `tipografias` | Desde la fase 5. Archivo de la carpeta `fuentes/` del paquete para **cada `valor` de estilo** de `onboarding.json` (sección 4.8). Todos los textos del video de ese estilo (planos y cierre) se dibujan con ella. |
 
 ### 4.5 `movimientos.json`
+
+> *Cambio del 2026-11-25 (ADR 0022 y 0025):* la IA ya no elige un movimiento de la lista: **escribe la toma** de cada plano en inglés, y `Movimientos.promptDeToma(toma, creatividad)` arma el prompt del clip con la `plantillaDeToma` (la toma en lugar de `{instruccion}`), las `prohibiciones` y las `prohibicionesExtra` de la creatividad; `negativos(creatividad)` suma los `negativosExtra`. El archivo tiene ahora `plantillaDeToma`, `prohibiciones`, `negativos`, **`creatividades`** (`PRODUCTO`, `AMBIENTE` y `ORIGEN`, cada una con `id`, `nombre`, `descripcion`, `guia` en inglés, `prohibicionesExtra` y `negativosExtra`) y los 13 `movimientos`, que se conservan para los videos guardados (`plano.movimiento`). `minimoPlanosCamara3d` ya no existe. Lo que sigue describe la versión del 2026-11-12.
 
 La lista cerrada de movimientos de cámara (sección 7.5) y, desde el 2026-11-12 (ADR 0021), **el prompt completo del modelo de video**. Así ningún adaptador tiene texto propio del nicho. Se lee como `Movimientos`. Ejemplo abreviado de Pastelería:
 
@@ -526,6 +578,8 @@ Cómo se comparan (`Texto`): sin mayúsculas ni tildes ("ñ" se conserva) y como
 Lo que el validador revisa con reglas generales, sin listas del nicho: precios y porcentajes (`S/`, `$`, `%`, números) que no estén en los datos del negocio, cualquier precio en los planos 1 a 3, y emojis o saltos de línea en pantalla (400 `CARACTER_NO_PERMITIDO`). Los sabores e ingredientes inventados **no** se pueden detectar con un validador: los controlan las instrucciones de `guion.md`.
 
 ### 4.7 `guion.md`
+
+> *Cambio del 2026-11-25 (ADR 0022 y 0025):* los marcadores de hoy en `guion.md` son `{ciudad}`, `{creatividades}`, `{descripcionProducto}`, `{distintivo}`, `{distritoHashtag}`, `{distrito}`, `{especialidad}`, `{especial}`, `{estilo}`, `{estructuras}`, `{extra}`, `{fotos}`, `{hashtagsBase}`, `{maxPalabrasFrase}`, `{maximoCaracteresCierre}`, `{maximoCaracteresUbicacion}`, `{modoDeTomas}`, `{nombreNegocio}`, `{palabrasProhibidas}`, `{precio}`, `{producto}`, `{publico}`, `{tipoVideo}` y `{tono}`. `{estructuras}`, `{creatividades}` y `{modoDeTomas}` salen del modo de tomas por defecto de `plantilla.json` y de las creatividades de `movimientos.json`; `{fotos}` describe la foto que se adjunta. `{plantilla}`, `{movimientos}` y `{minimoPlanosCamara3d}` ya no se usan. La respuesta pide, por cada toma, el texto en pantalla, la `toma` en inglés para el modelo de video y su descripción en español, además de la `estructura`, la `creatividad` y la `idea` del video (lo que la API muestra como `concepto`), el `cierre`, la descripción y los hashtags. La tabla que sigue es la del 2026-11-12.
 
 Las instrucciones base para el modelo de texto (sección 8.1), en Markdown y en español. `InstruccionesDelGuion.armar` reemplaza cada marcador `{nombre}` con los datos del video; un dato vacío se escribe "(no lo indicó)". Desde el segundo intento, agrega al final una sección con los errores del intento anterior.
 
@@ -669,6 +723,18 @@ Los siete archivos JSON se leen con `FAIL_ON_UNKNOWN_PROPERTIES`: **un campo mal
 
 ---
 
+### 4.10 `correccion-toma.md`
+
+Desde el 2026-11-25 (ADR 0026). Las instrucciones, en Markdown, para que el modelo de texto reescriba **una toma** con las correcciones que escribió el negocio en "¿Qué no quieres que aparezca?" (hasta 300 caracteres). `PaqueteNicho.instruccionesCorreccion()` devuelve el archivo (`PaquetePasteleria` exige al arrancar que tenga los tres marcadores) y `CorrectorDeTomas` los reemplaza:
+
+| Marcador | Se reemplaza por |
+|---|---|
+| `{toma}` | La toma actual del plano, en inglés. |
+| `{descripcionToma}` | La descripción de la toma en español, la que ve el negocio. |
+| `{correcciones}` | Lo que el negocio no quiere que aparezca. |
+
+La toma nueva no debe nombrar lo que se quiere quitar (Veo dibuja lo que lee): el modelo lo devuelve aparte, en inglés, y se suma al prompt negativo del clip (`plano.negativos_correccion`, `V19`). Si la corrección no se puede aplicar, la API responde 503 `CORRECCION_NO_DISPONIBLE` y no se gasta la regeneración. Un nicho nuevo debe traer su propio `correccion-toma.md`.
+
 ## 5. Paso a paso
 
 ```mermaid
@@ -799,15 +865,15 @@ En `PaginaNegocios.tsx`, la columna **Nicho** solo traduce `PASTELERIA`: el nuev
 1. Escribe una prueba como `PaquetePasteleriaTest`, con los archivos reales: temporadas vigentes y próximas en fechas límite, respuestas válidas e inválidas, y un guion del chat mal armado que debe fallar. Agrega pruebas como `ValidadorDeGuionTest` con el paquete nuevo: un guion bueno pasa, y un cierre con una instrucción como precio, un precio con otros números o una ubicación inventada no pasan. Revisa que el mensaje de `InstruccionesDelGuion.armar` no deje marcadores `{…}` sin reemplazar, y que `promptDeToma` de un movimiento no deje `{instruccion}`.
 2. Ejecuta `./mvnw verify`: si los JSON tienen un error, el contexto de Spring no arranca y fallan todas las pruebas de integración.
 3. Crea un negocio del nuevo nicho desde el panel. El selector **Nicho** debe mostrarlo.
-4. Entra como ese negocio (desde el panel, "Entrar como el negocio", ADR 0019) y completa el onboarding con las preguntas del paquete, incluido un "Otros" escrito en cada selección que lo tenga; registra productos con sus tres fotos (desde 720 px en el lado menor, RN-11).
+4. Entra como ese negocio (desde el panel, "Entrar como el negocio", ADR 0019) y completa el onboarding con las preguntas del paquete, incluido un "Otros" escrito en cada selección que lo tenga; registra productos con su foto (desde 720 px en el lado menor, RN-11).
 5. Abre el chat (Inicio) y recorre todas las preguntas: los botones de tipo de video y un tipo de video escrito (si hay `opcionLibre`), el ejemplo bajo cada caja de texto, el carrusel, "Subir uno nuevo hoy", una respuesta con "?", el aviso del botón "?", una respuesta negativa en una pregunta opcional y en una obligatoria por `obligatoriaSi`, y el resumen final. `ChatIntegracionTest` muestra cómo probarlo con `RelojAjustable`.
-6. Al terminar el chat, abre **"Ver mi propuesta"**: el storyboard debe mostrar los 4 planos con la foto, el movimiento en palabras simples y el texto de cada uno, y el cierre con el precio o la frase, el llamado y la ubicación. Sin una clave de Google AI Studio (la de `GEMINI_API_KEY` o una pegada en **Ajustes → Integraciones y claves**) ya no hay guion de respaldo (2026-11-12): la propuesta se reintenta 5 minutos y queda en error con "Reintentar". Edita un texto por encima del máximo (`TEXTO_MUY_LARGO`) y con una frase prohibida (`PALABRA_PROHIBIDA`). `VideoIntegracionTest` muestra cómo probarlo con el servidor de Gemini simulado.
-7. Aprueba el storyboard y crea el video de punta a punta (`GeneracionIntegracionTest` muestra cómo, con Gemini Omni Flash simulado y un componedor de prueba). **Hace falta el modelo de video disponible:** sin su credencial, "Crear mi video" queda desactivado (409 `IA_NO_DISPONIBLE`), porque ya no hay respaldo sin IA para los clips. Revisa en el video final la tipografía de cada estilo, la música, los textos dentro de la zona segura y el cierre, y que los clips respeten los movimientos y las prohibiciones del paquete (con 2 o 3 clips reales: un arco de cámara puede deformar algunos productos).
+6. Al terminar el chat, abre **"Ver mi propuesta"**: el storyboard debe mostrar los 4 planos con la foto, el movimiento en palabras simples y el texto de cada uno, y el cierre con el precio o la frase, el llamado y la ubicación. Desde el 2026-11-25 el storyboard muestra las tomas de la estructura elegida (hoy, 2 tomas y el cierre), no 4 planos fijos. Sin una clave de Google AI Studio (la de `GEMINI_API_KEY` o una pegada en **Ajustes → Integraciones y claves**) ya no hay guion de respaldo (2026-11-12): la propuesta se reintenta 5 minutos y queda en error con "Reintentar". Edita un texto por encima del máximo (`TEXTO_MUY_LARGO`) y con una frase prohibida (`PALABRA_PROHIBIDA`). `VideoIntegracionTest` muestra cómo probarlo con el servidor de Gemini simulado.
+7. Aprueba el storyboard y crea el video de punta a punta (`GeneracionIntegracionTest` muestra cómo, con Veo 3.1 Lite simulado, el modelo de video del plan Lite desde `V11`, y un componedor de prueba). **Hace falta el modelo de video disponible:** con los datos iniciales es Veo 3.1 Lite en Google Cloud, que necesita la credencial de Google Cloud (`GOOGLE_CLOUD_CREDENCIAL_ARCHIVO` o una clave pegada en Ajustes); sin ella, "Crear mi video" queda desactivado (409 `IA_NO_DISPONIBLE`), porque ya no hay respaldo sin IA para los clips. Revisa en el video final la tipografía de cada estilo, la música, los textos dentro de la zona segura y el cierre, y que los clips respeten los movimientos y las prohibiciones del paquete (con 2 o 3 clips reales: un arco de cámara puede deformar algunos productos).
 8. Agrega un caso como `FfmpegComponedorTest` con la tipografía y una pista del paquete nuevo: `ffprobe` debe confirmar 15 s, 1080×1920, 30 fps, H.264 y AAC (V23). Necesita FFmpeg instalado (ADR 0016).
 
 ### Paso 8. Documentar
 
-- Escribe un ADR en `docs/decisiones/` con el porqué del nicho.
+- Escribe un ADR en `docs/proyecto/decisiones/` con el porqué del nicho.
 - Agrega una entrada en el `CHANGELOG.md`.
 - Ajusta `docs/manual-negocio.md` si cambian las preguntas o las fotos.
 

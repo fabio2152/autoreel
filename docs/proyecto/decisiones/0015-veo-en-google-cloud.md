@@ -1,6 +1,6 @@
 # ADR 0015 — Veo en Google Cloud (Vertex AI) como modelo de video
 
-- **Estado:** Aceptada; reemplazada en parte por el ADR 0017 (el plan Lite usa Gemini Omni Flash; Veo queda listo e inactivo)
+- **Estado:** Aceptada; reemplazada en parte por el ADR 0017 (el plan Lite usó Gemini Omni Flash y Veo quedó listo e inactivo) hasta la migración `V11` (ADR 0022), que devolvió Veo 3.1 Lite al plan Lite
 - **Fecha:** 2026-11-04
 
 ## Contexto
@@ -9,8 +9,8 @@ La especificación fija **Veo 3.1 Lite** como modelo de video del plan Lite (RF-
 
 Al empezar la fase 5 eso ya no se cumplía:
 
-- **Google cerró los Veo 3.1 *preview* de la API de Gemini el 22/10/2026.** En esa API, para video, solo queda **Gemini Omni Flash**. El riesgo ya estaba anotado desde la fase 1 (`docs/guias/nuevo-proveedor-ia.md`, sección 2.2) y en el índice de ADR previstos.
-- **En Google Cloud** (Vertex AI, hoy "Gemini Enterprise Agent Platform") Veo sigue disponible. Según la documentación oficial consultada el 2026-11-04 (`docs/plan-fase-5.md`, sección 2):
+- **Google cerró los Veo 3.1 *preview* de la API de Gemini el 22/10/2026.** En esa API, para video, solo queda **Gemini Omni Flash**. El riesgo ya estaba anotado desde la fase 1 (`docs/proyecto/guias/nuevo-proveedor-ia.md`, sección 2.2) y en el índice de ADR previstos.
+- **En Google Cloud** (Vertex AI, hoy "Gemini Enterprise Agent Platform") Veo sigue disponible. Según la documentación oficial consultada el 2026-11-04 (`docs/proyecto/plan-fase-5.md`, sección 2):
   - `veo-3.1-generate-001` y `veo-3.1-fast-generate-001` son **GA**; `veo-3.1-lite-generate-001` está en **vista previa**.
   - Duraciones de 4, 6 u 8 s, relación 9:16, `negativePrompt` y `generateAudio` opcionales; sin `storageUri`, el clip vuelve en la misma respuesta.
   - Solo está en **`us-central1`**.
@@ -41,7 +41,7 @@ Había que decidir qué proveedor y qué API usa el adaptador `VEO` en el MVP.
 ## Alternativas consideradas
 
 - **Gemini Omni Flash en la API de Gemini.** Mantenía una sola integración y la misma `GEMINI_API_KEY` que el guion, como suponía la sección 11.1. Pero no es Veo: cambiaba el modelo que la especificación fija para el plan Lite (RN-46) y obligaba a rehacer las decisiones del video (instrucciones, duración, costo) sobre un modelo distinto. El usuario eligió Veo.
-- **Veo 3.1 Fast o Veo 3.1 (GA) desde el inicio.** No dependen de una vista previa, pero cuestan más: la especificación calcula 1,44 USD por video con Fast a 1080p, contra 0,60 con Lite (sección 15), y los reserva para los planes Pro y Premium. Quedan a un cambio de datos (`docs/guias/nuevo-proveedor-ia.md`, caso A).
+- **Veo 3.1 Fast o Veo 3.1 (GA) desde el inicio.** No dependen de una vista previa, pero cuestan más: la especificación calcula 1,44 USD por video con Fast a 1080p, contra 0,60 con Lite (sección 15), y los reserva para los planes Pro y Premium. Quedan a un cambio de datos (`docs/proyecto/guias/nuevo-proveedor-ia.md`, caso A).
 - **La biblioteca cliente de Google Cloud** para Vertex AI y sus tokens. Resuelve la autenticación sola, pero suma dependencias grandes para dos llamadas HTTP y un JWT que Nimbus ya firma. `RestClient` y `TokenDeGoogle` mantienen el adaptador igual de simple que `GeminiGuionista` y fácil de probar con un servidor simulado.
 - **Otro proveedor de video** (por ejemplo, Runway). Exige programar otro adaptador y otro contrato, y la especificación lo deja para planes superiores (sección 15). El puerto `GeneradorDeClips` lo permite más adelante.
 - **Solo el acercamiento de FFmpeg, sin modelo de video.** Ya funciona como respaldo y no cuesta nada, pero quita el valor principal del producto: las fotos animadas con IA.
@@ -59,6 +59,6 @@ Había que decidir qué proveedor y qué API usa el adaptador `VEO` en el MVP.
   - **Solo `us-central1`.** La latencia desde Lima y desde la región de AWS del despliegue es mayor, y el clip viaja en base64 dentro de la respuesta. Si Google habilita otras regiones, basta con cambiar `parametros.region`.
   - **Veo 3.1 Lite está en vista previa en Google Cloud.** Google puede cambiarlo o cerrarlo, como hizo con los *preview* de la API de Gemini. Si pasa, el identificador es un dato editable y Fast (GA) es el reemplazo inmediato, a mayor costo.
   - **Costo sin confirmar.** El precio de Lite en Vertex no se confirmó en la página oficial; `registro_costo` usa el `costo_referencial` de la semilla. Se revisa al llegar el panel de integraciones (futuro, fase 7).
-  - **El JSON de la cuenta es una clave privada.** En desarrollo vive en un archivo fuera del repositorio; en producción irá a AWS Secrets Manager con el nombre `autoreel/veo` (futuro, fase 8; `docs/despliegue-aws.md`). *Hecho en la fase 8 (ADR 0027):* en AWS el contenido del JSON vive en el secreto `autoreel/google-cloud`, que lee `SecretosDeAws`.
+  - **El JSON de la cuenta es una clave privada.** En desarrollo vive en un archivo fuera del repositorio; en producción irá a AWS Secrets Manager con el nombre `autoreel/veo` (futuro, fase 8; `docs/proyecto/despliegue-aws.md`). *Hecho en la fase 8 (ADR 0027):* en AWS el contenido del JSON vive en el secreto `autoreel/google-cloud`, que lee `SecretosDeAws`.
   - "Probar conexión" para Veo llega con la pantalla de integraciones (futuro, fase 7).
 - **Cuándo revisar esta decisión:** si Google cierra o cambia Veo 3.1 Lite en Vertex, si el precio confirmado no cabe en el plan Lite, si Veo llega a regiones más cercanas o si se agrega otro proveedor de video.

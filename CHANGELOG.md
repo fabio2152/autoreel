@@ -2,9 +2,34 @@
 
 Cambios de AutoReel por fase. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
-## [Fase 8: despliegue en AWS] - Sin publicar (2026-11-25)
+## [Documentación final y retiro de AWS] - 2026-11-28
 
-Rama `fase-8-despliegue`. Despliegue mínimo para la demostración en vivo del 2026-11-26: solo los servicios de AWS necesarios (ADR 0027). Guía en `docs/despliegue-aws.md`.
+Rama `documentacion-final`. AutoReel se presentó al docente con la demostración en vivo del 2026-11-26. Esta entrega deja la documentación lista para usar AutoReel en una PC y para escribir el informe del proyecto. No cambia el comportamiento de la aplicación. Verificación en local del 2026-11-28: `mvnw verify` con 290 pruebas en 28 clases sin fallas, y `npm run lint` y `npm run build` sin errores.
+
+### Agregado
+
+- **`README.md` de instalación local en Windows:** paso a paso, pensado para una persona ajena al proyecto, para levantar AutoReel en su PC (requisitos, base de datos y almacenamiento con Docker Compose, backend, frontend, credenciales de Google y primer ingreso).
+- **`docs/README.md`:** índice de toda la documentación.
+- **`docs/funcionalidades.md`:** las funcionalidades del software, para el negocio y para el administrador.
+- **`docs/proyecto/resumen-del-proyecto.md`:** resumen del proyecto completo, como base para el informe, con complementos: casos de uso, pantallas, trazabilidad RF-01 a RF-34, resultado de los casos V01 a V41, patrones de diseño, diagramas de despliegue, riesgos, uso de IA en el desarrollo, glosario y referencias.
+- **`docs/proyecto/README.md`:** índice de la documentación del proyecto con la guía de lectura para el informe.
+
+### Cambiado
+
+- **`docs/` reorganizado:** en `docs/` queda la documentación de uso (`README.md`, `funcionalidades.md`, `manual-negocio.md` y `manual-administrador.md`) y el resto pasa a `docs/proyecto/`: especificación, contexto y visión, planes, arquitectura, API, modelo de datos, despliegue en AWS, decisiones (ADR) y guías. Las rutas de los documentos se actualizaron, incluido el comentario de `application-aws.yml`.
+- **Documentación al día con el código:** el plan Lite usa Gemini (Google AI Studio) para el guion y Veo 3.1 Lite (Google Cloud) para los clips desde `V11`, así que hacen falta las dos credenciales de Google; una sola foto por producto; un solo modo de tomas (`HISTORIA_EN_MOVIMIENTO`); Instagram fuera del MVP. Las notas se agregaron con la fecha del cambio, sin reescribir la historia (especificación, contexto y visión, plan de desarrollo, arquitectura, API, modelo de datos, guías y ADR 0008, 0015, 0017 y 0027).
+- **Correcciones de la verificación de la documentación** (prueba real del README en una PC con Windows y revisión contra el código): el README aclara qué pasa sin claves de IA (sin Gemini la propuesta no llega y el video queda en error a los 5 minutos), mueve la activación de la IA al paso 7, agrega requisitos previos, un resumen rápido, el puerto 5432 ocupado, los avisos 401 de Maven, la descarga en ZIP, la región de Veo y un glosario. Los manuales corrigen la campana (primero las no leídas), las notificaciones que marca un pago, el vencimiento de la sesión (sin mensaje), el fondo del cierre sin foto del local y textos de botones. `contexto-vision.md` suma notas de cambio (sin respaldo sin IA, 2 tomas, descarga en lugar de publicación).
+- `docs/proyecto/despliegue-aws.md`: el número de la cuenta de AWS se reemplazó por `<ID_DE_CUENTA>`.
+- `.env.example`: comentarios al día (paso 7 del README, otro puerto libre para Postgres, qué pasa sin `GEMINI_API_KEY`).
+- `docs/proyecto/guias/nuevo-nicho.md` describe la plantilla actual (`estructuras`, `modosDeToma`), las creatividades de `movimientos.json`, los marcadores de `guion.md` y el archivo `correccion-toma.md`.
+
+### Quitado
+
+- **Los recursos de AWS** de la fase 8 (EC2, balanceador, RDS, bucket S3, secretos y el resto), borrados el 2026-11-28 para no generar costos. `https://autoreel.sapps.lat` ya no responde. El código del despliegue (perfil `aws`, `SecretosDeAws`, `SecretosDeArranque`, `ConfiguracionFrontend`, `backend/Dockerfile` y `deploy/`) se conserva, y `docs/proyecto/despliegue-aws.md` queda como referencia para volver a desplegar.
+
+## [Fase 8: despliegue en AWS] - 2026-11-25
+
+Rama `fase-8-despliegue`. Despliegue mínimo para la demostración en vivo del 2026-11-26: solo los servicios de AWS necesarios (ADR 0027). Guía en `docs/proyecto/despliegue-aws.md`.
 
 ### Agregado
 
@@ -16,7 +41,7 @@ Rama `fase-8-despliegue`. Despliegue mínimo para la demostración en vivo del 2
 - **Scripts de `deploy/`:** `preparar-servidor.sh` (Docker, compose y swap en Ubuntu 24.04), `docker-compose.yml` (un contenedor en el 8080), `autoreel.env.example` (variables no secretas) y `publicar.sh` (construye la imagen en la PC, la copia por `scp`, guarda la anterior como `autoreel-backend:anterior` y espera a que el backend esté sano).
 - Dependencia `software.amazon.awssdk:secretsmanager`.
 - Pruebas: `SecretosDeAwsTest`, `SecretosDeArranqueTest` y `FrontendIntegracionTest`.
-- **ADR 0027** y `docs/despliegue-aws.md` reescrita: arquitectura, recursos, secretos, IAM, red, DNS en Namecheap, publicación, vuelta atrás, apagado y costos (unos US$ 0,10 por hora). Los recursos se crearon el 2026-11-25 con la AWS CLI; los comandos y los ids están en su sección 7.
+- **ADR 0027** y `docs/proyecto/despliegue-aws.md` reescrita: arquitectura, recursos, secretos, IAM, red, DNS en Namecheap, publicación, vuelta atrás, apagado y costos (unos US$ 0,10 por hora). Los recursos se crearon el 2026-11-25 con la AWS CLI; los comandos y los ids están en su sección 7.
 
 ### Cambiado
 
@@ -28,7 +53,7 @@ Rama `fase-8-despliegue`. Despliegue mínimo para la demostración en vivo del 2
 
 ### Pendiente
 
-- Recorrer el guion de demostración (sección 20) en `https://autoreel.sapps.lat` e integrar la rama con un pull request.
+- Recorrer el guion de demostración (sección 20) en `https://autoreel.sapps.lat` e integrar la rama con un pull request. *Hecho:* PR #30 integrado el 2026-11-25, documentación en el PR #31 (2026-11-26) y demostración en vivo el 2026-11-26. Los recursos se borraron el 2026-11-28.
 
 ## [Edición con correcciones, una foto y mejoras del admin] - 2026-11-25
 

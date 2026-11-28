@@ -4,6 +4,8 @@
 - **Fecha:** 2026-11-05
 - **Reemplaza en parte a:** ADR 0015 (Veo deja de ser el modelo de video activo del plan Lite).
 
+> *Cambio del 2026-11-25 (ADR 0022, migración `V11`):* los clips volvieron a **Veo en Google Cloud**. El plan Lite usa Gemini (AI Studio, `GEMINI_API_KEY`) para el guion y **Veo 3.1 Lite** (Google Cloud, secreto `autoreel/google-cloud`) para los clips. `V11` también agrega Veo 3.1 Fast y Veo 3.1, activos y sin plan. Gemini Omni Flash sigue activo pero sin plan, y Gemini (Google Cloud) sigue inactivo. Por eso hoy hacen falta **las dos credenciales**: la clave de AI Studio y la de Google Cloud (el JSON de una cuenta de servicio, o una clave de API de Google Cloud con el parámetro `proyecto` en el modelo). La tabla y las consecuencias de abajo describen el estado del 2026-11-05.
+
 ## Contexto
 
 Con la fase 5, el guion usaba Google AI Studio (clave de API) y el video usaba Veo en Google Cloud (cuenta de servicio): hacían falta **dos credenciales** distintas.

@@ -38,7 +38,7 @@ Hacía falta decidir dónde vive ese contenido (código Java, base de datos o ar
 
 - **Positivas:**
   - Cambiar un texto, una opción o una fecha es editar un archivo, sin tocar el código de la aplicación.
-  - Un nicho nuevo es una clase pequeña más sus JSON; el registro, la API y el frontend lo toman solos (ver `docs/guias/nuevo-nicho.md`).
+  - Un nicho nuevo es una clase pequeña más sus JSON; el registro, la API y el frontend lo toman solos (ver `docs/proyecto/guias/nuevo-nicho.md`).
   - Un archivo mal formado se detecta al arrancar, en el CI y en local, no con el usuario.
 - **Negativas y riesgos:**
   - Los JSON viajan dentro del jar: cambiarlos exige volver a desplegar el backend.

@@ -6,7 +6,7 @@
 
 ## Contexto
 
-AutoReel es el proyecto del curso Diseño de Software, que parte de Java, pero se piensa como un SaaS real (`docs/contexto-vision.md`, secciones 1 y 5). La interfaz del negocio necesita mucha interactividad: el chat guiado, el carrusel de productos, el storyboard editable y el aviso de "tu video está listo" (especificación, secciones 12.1 y 14). Con plantillas del lado del servidor (Thymeleaf) esas pantallas son difíciles de construir y de mantener.
+AutoReel es el proyecto del curso Diseño de Software, que parte de Java, pero se piensa como un SaaS real (`docs/proyecto/contexto-vision.md`, secciones 1 y 5). La interfaz del negocio necesita mucha interactividad: el chat guiado, el carrusel de productos, el storyboard editable y el aviso de "tu video está listo" (especificación, secciones 12.1 y 14). Con plantillas del lado del servidor (Thymeleaf) esas pantallas son difíciles de construir y de mantener.
 
 Además, la plataforma debe poder servir más adelante a una aplicación móvil (hoja de ruta, etapa 4) y desplegarse en AWS con un costo bajo (sección 11.4).
 
@@ -46,7 +46,7 @@ Al compartir origen no se necesita CORS, y la cookie de sesión funciona (ver AD
   - El frontend se despliega como archivos estáticos, que son baratos y escalan solos, y el backend escala por separado.
   - Es la arquitectura habitual de un SaaS, lo que facilita incorporar desarrolladores.
 - **Negativas:**
-  - Hay dos proyectos que construir, probar y desplegar. El CI (`.github/workflows/ci.yml`) tiene un job para el backend y otro para el frontend.
+  - Hay dos proyectos que construir, probar y desplegar. El CI (`.github/workflows/ci.yml`) tiene un job para el backend y otro para el frontend. *Cambio del 2026-11-25 (ADR 0023):* ya no hay CI en GitHub Actions; `./mvnw verify`, `npm run lint` y `npm run build` se corren en local antes de integrar.
   - La seguridad de una SPA con cookie exige protección CSRF explícita (ADR 0007).
   - Hay que mantener sincronizados los tipos del frontend con los DTO del backend. En la fase 1 se escriben a mano en `src/api/`.
 - **Restricción que se mantiene:** el backend y el frontend deben compartir origen. Un despliegue en dominios distintos obligaría a revisar CORS, `SameSite` y CSRF.

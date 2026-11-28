@@ -2,7 +2,9 @@
 
 Arquitectura, recursos, secretos, publicación, vuelta atrás, apagado y costos de AutoReel en AWS.
 
-> **Estado del documento:** fase 8, rama `fase-8-despliegue` (2026-11-25). Describe el **despliegue mínimo** que decidió Fabio para la demostración en vivo del 2026-11-26 (ADR 0027): solo los servicios de AWS necesarios, encendidos un par de horas. El código (imagen Docker, perfil `aws`, `SecretosDeAws`, `SecretosDeArranque`, `ConfiguracionFrontend` y los scripts de `deploy/`) ya existe. Los recursos se crearon el 2026-11-25 con la AWS CLI: los comandos ejecutados y los ids están en la sección 7.
+> **Aviso del 2026-11-28: este despliegue ya no existe.** AutoReel estuvo en AWS para la demostración en vivo del 2026-11-26 y, después de la presentación, el 2026-11-28 **se borraron todos los recursos de AWS** de la cuenta para no generar costos: la EC2, el balanceador, RDS, el bucket S3, los secretos, el certificado, los grupos de seguridad, el rol y el par de claves. La dirección `https://autoreel.sapps.lat` ya no responde. Esta guía queda **como referencia para volver a desplegar**: el código del despliegue (imagen Docker, perfil `aws`, `SecretosDeAws`, `SecretosDeArranque`, `ConfiguracionFrontend` y la carpeta `deploy/`) se conserva en el repositorio. Los ids, ARN y nombres que aparecen más abajo son los de los recursos borrados (el número de la cuenta de AWS se reemplazó por `<ID_DE_CUENTA>`): para volver a desplegar hay que crear recursos nuevos (sección 7) y usar los ids nuevos. Para usar AutoReel en una PC, sigue el `README.md` de la raíz del repositorio (instalación local).
+
+> **Estado del documento:** fase 8, rama `fase-8-despliegue` (2026-11-25). Describe el **despliegue mínimo** que decidió Fabio para la demostración en vivo del 2026-11-26 (ADR 0027): solo los servicios de AWS necesarios, encendidos un par de horas. El código (imagen Docker, perfil `aws`, `SecretosDeAws`, `SecretosDeArranque`, `ConfiguracionFrontend` y los scripts de `deploy/`) ya existe. Los recursos se crearon el 2026-11-25 con la AWS CLI: los comandos ejecutados y los ids están en la sección 7. *Cambio del 2026-11-28:* los recursos se borraron (sección 10.2).
 >
 > *Cambio del 2026-11-25 (ADR 0027):* la guía anterior preveía CloudFront con el frontend en S3 (especificación, sección 11.4). Ahora el **backend sirve el frontend** y un **Application Load Balancer** termina el HTTPS. No hay CloudFront, ECR, NAT, Caddy ni CloudWatch Logs.
 
@@ -307,7 +309,7 @@ Un rol con **perfil de instancia** asociado a la EC2: `autoreel-backend` (los do
 
 **Política de confianza:** `ec2.amazonaws.com` puede asumir el rol.
 
-**Política de permisos** (en línea), con el bucket `autoreel-archivos-778477255347` y la cuenta `778477255347`:
+**Política de permisos** (en línea), con el bucket `autoreel-archivos-<ID_DE_CUENTA>` y la cuenta `<ID_DE_CUENTA>`:
 
 ```json
 {
@@ -411,7 +413,7 @@ El CNAME de validación debe quedarse: ACM lo usa para renovar el certificado. L
 
 ## 7. Creación de los recursos
 
-Los recursos se crearon el **2026-11-25** con la **AWS CLI v2**, desde **Git Bash** en la PC de Fabio (Windows), con una cuenta con permisos de administrador, en `us-east-1` (cuenta `778477255347`). Los comandos de esta sección son los que se ejecutaron, en el mismo orden. **Ningún comando lleva un secreto en la línea de comandos ni lo muestra en pantalla.**
+Los recursos se crearon el **2026-11-25** con la **AWS CLI v2**, desde **Git Bash** en la PC de Fabio (Windows), con una cuenta con permisos de administrador, en `us-east-1` (cuenta `<ID_DE_CUENTA>`). Los comandos de esta sección son los que se ejecutaron, en el mismo orden. **Ningún comando lleva un secreto en la línea de comandos ni lo muestra en pantalla.**
 
 ### 7.1 Recursos creados
 
@@ -421,7 +423,7 @@ Los recursos se crearon el **2026-11-25** con la **AWS CLI v2**, desde **Git Bas
 | Subredes del balanceador | `subnet-0a9fef7831dabfbc5` (`us-east-1a`, también la de la EC2) y `subnet-0834191467528cf64` (`us-east-1b`) |
 | Certificado de ACM | `autoreel.sapps.lat`, validado por DNS |
 | Grupos de seguridad | `autoreel-alb`, `autoreel-ec2` y `autoreel-rds` |
-| Bucket S3 | `autoreel-archivos-778477255347` (patrón `autoreel-archivos-<cuenta>`) |
+| Bucket S3 | `autoreel-archivos-<ID_DE_CUENTA>` (patrón `autoreel-archivos-<cuenta>`) |
 | Secretos | `autoreel/app`, `autoreel/gemini` y `autoreel/google-cloud` |
 | RDS | `autoreel`; *endpoint* `autoreel.cgzi4yuo6iib.us-east-1.rds.amazonaws.com`; grupo de subredes `autoreel` |
 | Rol IAM y perfil de instancia | `autoreel-backend` |
@@ -517,7 +519,7 @@ TMPW=$(cygpath -m "$TMP")   # por ejemplo, C:/Users/<usuario>/AppData/Local/Temp
 4. **Bucket de archivos** (sección 4). En `us-east-1`, `create-bucket` no lleva `LocationConstraint`.
 
    ```bash
-   BUCKET=autoreel-archivos-778477255347
+   BUCKET=autoreel-archivos-<ID_DE_CUENTA>
    aws s3api create-bucket --bucket $BUCKET --object-ownership BucketOwnerEnforced
    aws s3api put-public-access-block --bucket $BUCKET --public-access-block-configuration \
      BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
@@ -645,7 +647,7 @@ TMPW=$(cygpath -m "$TMP")   # por ejemplo, C:/Users/<usuario>/AppData/Local/Temp
     DB_URL=jdbc:postgresql://autoreel.cgzi4yuo6iib.us-east-1.rds.amazonaws.com:5432/autoreel
     APP_URL=https://autoreel.sapps.lat
     AWS_REGION=us-east-1
-    AWS_S3_BUCKET=autoreel-archivos-778477255347
+    AWS_S3_BUCKET=autoreel-archivos-<ID_DE_CUENTA>
     SECRETOS_DE_ARRANQUE=autoreel/app
     EOF
     ```
@@ -673,7 +675,7 @@ TMPW=$(cygpath -m "$TMP")   # por ejemplo, C:/Users/<usuario>/AppData/Local/Temp
     ```bash
     AWS_ACCESS_KEY_ID=<clave-local-de-seaweedfs> AWS_SECRET_ACCESS_KEY=<secreto-local-de-seaweedfs> \
       aws s3 sync s3://autoreel-dev "$TMP/archivos" --endpoint-url http://localhost:8333 --exclude "subidas/*"
-    aws s3 sync "$TMP/archivos" s3://autoreel-archivos-778477255347
+    aws s3 sync "$TMP/archivos" s3://autoreel-archivos-<ID_DE_CUENTA>
     ```
 
     **Consecuencias:**
@@ -808,9 +810,11 @@ Precios de lista de `us-east-1` usados al decidir (2026-11-25). Son estimados: l
 
 - **Un par de horas cuesta menos de US$ 1.**
 - **Encendido un mes completo**, unos US$ 75 a 80.
-- **Los costos de Google son aparte:** cada video con Veo 3.1 Fast cuesta unos US$ 1,61 en clips, más el guion (página **Costos** del panel).
+- **Los costos de Google son aparte:** cada video con Veo 3.1 Fast cuesta unos US$ 1,61 en clips, más el guion (página **Costos** del panel). En la demostración, el plan Lite usaba Veo 3.1 Fast, elegido por Fabio desde el panel (ADR 0025); una instalación nueva queda con Veo 3.1 Lite (migración `V11`).
 
 ### 10.2 Apagar después de la demostración
+
+> *Cambio del 2026-11-28:* después de la presentación se borraron **todos** los recursos de AWS de la cuenta. Ya no hay nada encendido ni cobrando en AWS por AutoReel. Los pasos de esta sección quedan como referencia para un despliegue futuro.
 
 **Detener no deja el costo en cero:**
 
@@ -852,7 +856,7 @@ aws rds wait db-instance-deleted --db-instance-identifier autoreel
 aws rds delete-db-subnet-group --db-subnet-group-name autoreel
 
 # 5. Bucket: vaciarlo y borrarlo (sin versionado, basta --force)
-aws s3 rb s3://autoreel-archivos-778477255347 --force
+aws s3 rb s3://autoreel-archivos-<ID_DE_CUENTA> --force
 
 # 6. Secretos, sin ventana de recuperación
 for S in autoreel/app autoreel/gemini autoreel/google-cloud; do

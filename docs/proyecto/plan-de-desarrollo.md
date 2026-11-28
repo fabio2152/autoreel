@@ -1,18 +1,18 @@
 # AutoReel — Plan de desarrollo
 
-> Estado: **fases 1 a 5 integradas a `main`** (pull requests #1 a #5, 2026-11-04): el corazón del MVP está completo y una pastelería ya puede crear, revisar y descargar su video. **El desarrollo está en pausa por decisión del usuario** (2026-11-04): la fase 6 (Instagram) y las siguientes quedan pendientes, documentadas en la sección 9. Después de la pausa se hicieron los proveedores de Google, la fase 7, la revisión del flujo del negocio, "Reintentar" y, el 2026-11-12, la mejora de la calidad del video (sección 9, ADR 0021). *Actualización del 2026-11-25:* la **fase 8 (despliegue en AWS) está en curso** en la rama `fase-8-despliegue`, para la demostración del 2026-11-26 (ADR 0027, sección 9.3). *Actualización del 2026-11-26:* la fase 8 está integrada a `main` (PR #30) y AutoReel corre en `https://autoreel.sapps.lat`. Este documento es la hoja de ruta del MVP por fases, tomada del plan aprobado y de la sección 19 de `docs/especificacion.md`. Se actualiza al cerrar cada fase.
+> Estado: **fases 1 a 5 integradas a `main`** (pull requests #1 a #5, 2026-11-04): el corazón del MVP está completo y una pastelería ya puede crear, revisar y descargar su video. **El desarrollo está en pausa por decisión del usuario** (2026-11-04): la fase 6 (Instagram) y las siguientes quedan pendientes, documentadas en la sección 9. Después de la pausa se hicieron los proveedores de Google, la fase 7, la revisión del flujo del negocio, "Reintentar" y, el 2026-11-12, la mejora de la calidad del video (sección 9, ADR 0021). *Actualización del 2026-11-25:* la **fase 8 (despliegue en AWS) está en curso** en la rama `fase-8-despliegue`, para la demostración del 2026-11-26 (ADR 0027, sección 9.3). *Actualización del 2026-11-26:* la fase 8 está integrada a `main` (PR #30) y AutoReel corre en `https://autoreel.sapps.lat`. *Actualización del 2026-11-28:* el proyecto se presentó al docente con la demostración en vivo, y después **se borraron todos los recursos de AWS** para no generar costos (la dirección ya no responde; `docs/proyecto/despliegue-aws.md` queda como referencia). La documentación se reorganizó para la entrega final: el `README.md` de la raíz explica cómo instalar AutoReel en una PC con Windows, `docs/` tiene la documentación de uso y `docs/proyecto/`, el resto. La fase 6 (Instagram) quedó fuera del MVP (ADR 0026) y la fase 9 no se hizo. Este documento es la hoja de ruta del MVP por fases, tomada del plan aprobado y de la sección 19 de `docs/proyecto/especificacion.md`. Se actualiza al cerrar cada fase.
 
 ## 1. Cómo se trabaja
 
 - **Una rama por fase:** `fase-1-base`, `fase-2-negocio`, `fase-3-chat`, `fase-4-guion`, `fase-5-generacion`, `fase-6-publicacion`, `fase-7-facturacion`, `fase-8-despliegue` y `fase-9-opcional`. Cada una se integra a `main` con un pull request; nunca se hace push directo a `main`.
 - **Commits por funcionalidad** (`feat: ...`, `test: ...`, `ci: ...`, `docs: ...`), sin líneas de atribución a Claude.
 - **Sin TDD:** las pruebas se escriben después del código y cubren solo la lógica crítica (sección 18 de la especificación).
-- **Diseño antes de programar:** cada fase empieza con su documento de diseño en `docs/` (por ejemplo, `docs/plan-fase-2.md`), revisado y con las decisiones del usuario anotadas antes de escribir código.
+- **Diseño antes de programar:** cada fase empieza con su documento de diseño en `docs/` (por ejemplo, `docs/proyecto/plan-fase-2.md`), revisado y con las decisiones del usuario anotadas antes de escribir código.
 - **Cierre de cada fase:**
   1. Casos de verificación de la fase (sección 17) revisados.
   2. `CHANGELOG.md` y la documentación de `docs/` actualizados.
   3. Pull request abierto e integrado después de verificar en local: `./mvnw verify` en el backend; `npm run lint` y `npm run build` en el frontend. *Desde el 2026-11-25 no hay CI en GitHub Actions (ADR 0023).*
-- **Proyecto individual** (Fabio Malpartida). Por eso `docs/` y `.claude/` son locales y están en `.gitignore`. *Cambio del 2026-11-06:* desde el commit `85b9656` (PR #11), `docs/` se versiona en el repositorio; solo `CLAUDE.md` y `.claude/` quedan locales (ADR 0008).
+- **Proyecto individual** (Fabio Malpartida). `docs/` se versiona en el repositorio desde el commit `85b9656` (PR #11); solo `CLAUDE.md` y `.claude/` son locales y están en `.gitignore` (ADR 0008; al principio `docs/` también era local).
 
 ## 2. Hoja de ruta del MVP
 
@@ -25,7 +25,7 @@
 | 5 Generación | `fase-5-generacion` | Adaptador de video (Veo en Google Cloud), tabla de tareas y `@Scheduled`, `FfmpegComponedor`, respaldo, revisión, consumo diario, biblioteca de música | V22–V27 |
 | 6 Publicación | `fase-6-publicacion` | OAuth de Instagram, `InstagramPublicador`, publicar ahora y programar | V28–V31 |
 | 7 Facturación | `fase-7-facturacion` | Pagos, tarea diaria de estados, notificaciones, gestión de planes, cambio de plan, integraciones (con claves pegadas en el panel), beneficios, costos y entrar como el negocio. **Completa (PR #8), adelantada a la 6** | V32, V34–V41 |
-| 8 Despliegue | `fase-8-despliegue` | AWS: S3, RDS, EC2 o Beanstalk con FFmpeg, CloudFront, Secrets Manager. *Desde el 2026-11-25 (ADR 0027):* una EC2 con Docker detrás de un Application Load Balancer, RDS, S3 y Secrets Manager; el backend sirve el frontend, sin CloudFront. **Completa (PR #30)**, en `https://autoreel.sapps.lat` | Guion de demostración (sec. 20) |
+| 8 Despliegue | `fase-8-despliegue` | AWS: S3, RDS, EC2 o Beanstalk con FFmpeg, CloudFront, Secrets Manager. *Desde el 2026-11-25 (ADR 0027):* una EC2 con Docker detrás de un Application Load Balancer, RDS, S3 y Secrets Manager; el backend sirve el frontend, sin CloudFront. **Completa (PR #30 y #31)**: corrió en `https://autoreel.sapps.lat` para la demostración del 2026-11-26; recursos borrados el 2026-11-28 | Guion de demostración (sec. 20) |
 | 9 Opcional | `fase-9-opcional` | Rekognition (RN-15) | — |
 
 Las fases 1 a 5 son el corazón del MVP: con ellas, una pastelería ya puede crear y descargar su video (sección 19).
@@ -38,9 +38,9 @@ flowchart LR
     F2 --> F3["3 Chat<br/>(completa)"]:::hecha
     F3 --> F4["4 Guion<br/>(completa)"]:::hecha
     F4 --> F5["5 Generación<br/>(completa)"]:::hecha
-    F5 --> F6["6 Publicación<br/>(en pausa)"]:::siguiente
+    F5 --> F6["6 Publicación<br/>(fuera del MVP, ADR 0026)"]:::futuro
     F6 --> F7["7 Facturación<br/>(completa)"]:::hecha
-    F7 --> F8["8 Despliegue AWS<br/>(en curso)"]:::siguiente
+    F7 --> F8["8 Despliegue AWS<br/>(completa; recursos<br/>borrados el 2026-11-28)"]:::hecha
     F8 --> F9["9 Opcional"]
     FUT["Trabajo futuro<br/>fechas especiales, temporadas, RF-31"]:::futuro
     F9 -.-> FUT
@@ -111,7 +111,7 @@ Seguridad: JWT HS256 en la cookie `HttpOnly` `autoreel_sesion`, leída por el fi
 
 Frontend (`frontend/src/`): `api/` (`cliente.ts`, `auth.ts`, `admin.ts`), `auth/` (`PaginaLogin`, `PaginaCrearContrasena`, `RutaProtegida`, `useSesion`), `admin/` (`LayoutAdmin`, `PaginaNegocios`, `ModalCrearNegocio`, `ModalContrasenaTemporal`, `PaginaDetalleNegocio`), `negocio/PaginaInicioNegocio` y `componentes/`. Rutas: `/login`, `/crear-contrasena`, `/admin`, `/admin/negocios/:id` y `/`.
 
-Base de datos: migraciones `V1__usuarios_y_negocios.sql` y `V2__modelos_ia_planes_y_suscripciones.sql` (detalle en `docs/modelo-de-datos.md`).
+Base de datos: migraciones `V1__usuarios_y_negocios.sql` y `V2__modelos_ia_planes_y_suscripciones.sql` (detalle en `docs/proyecto/modelo-de-datos.md`).
 
 ### 3.2 Casos de verificación de la fase 1
 
@@ -139,7 +139,7 @@ Pruebas adicionales: bloqueo tras 5 intentos fallidos, `POST` sin cabecera CSRF 
 
 ## 4. Fase 2 Negocio (completa)
 
-Rama `fase-2-negocio`. Alcance de la sección 19: onboarding, perfil, subida de archivos a S3 y catálogo. Diseño completo, revisión y decisiones del usuario en `docs/plan-fase-2.md`.
+Rama `fase-2-negocio`. Alcance de la sección 19: onboarding, perfil, subida de archivos a S3 y catálogo. Diseño completo, revisión y decisiones del usuario en `docs/proyecto/plan-fase-2.md`.
 
 ### 4.1 Commits
 
@@ -184,7 +184,7 @@ Frontend (`frontend/src/`):
 
 Desarrollo local: servicio `seaweedfs` (`chrislusf/seaweedfs:4.48`) en `docker-compose.yml`; variables nuevas en `.env.example`: `AWS_REGION`, `AWS_S3_BUCKET`, `S3_ENDPOINT`, `S3_PORT`, `S3_ENDPOINT_PUBLICO` (opcional, para probar desde el celular), `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (solo SeaweedFS local), `DEMO_NEGOCIO_EMAIL`, `DEMO_NEGOCIO_PASSWORD`. El perfil `test` usa `AlmacenEnMemoria` (`autoreel.almacenamiento.tipo: memoria`).
 
-Base de datos: migración `V3__perfil_y_catalogo.sql` con `perfil_negocio`, `producto` y `foto_producto` (detalle en `docs/modelo-de-datos.md`).
+Base de datos: migración `V3__perfil_y_catalogo.sql` con `perfil_negocio`, `producto` y `foto_producto` (detalle en `docs/proyecto/modelo-de-datos.md`).
 
 ### 4.3 Casos de verificación de la fase 2
 
@@ -204,7 +204,7 @@ Prueba manual en celular (RNF-03): el README explica cómo probar desde la red l
 
 ### 4.4 Decisiones tomadas en la fase
 
-Del diseño revisado y del usuario (detalle en `docs/plan-fase-2.md`):
+Del diseño revisado y del usuario (detalle en `docs/proyecto/plan-fase-2.md`):
 
 - **S3 local con SeaweedFS 4.48** en docker compose, con firma SigV4 verificada; Amazon S3 en producción sin cambiar el código.
 - **Subida en dos tiempos:** URL firmada solo para una clave temporal `subidas/...`; el backend verifica el contenido real y copia a la clave definitiva `negocios/...` con la condición del ETag. En la base de datos se guardan **claves, no URLs** (la sección 9.1 decía `logoUrl` y `fotoLocalUrl`).
@@ -225,7 +225,7 @@ Del diseño revisado y del usuario (detalle en `docs/plan-fase-2.md`):
 
 ## 5. Fase 3 Chat (completa)
 
-Rama `fase-3-chat`. Alcance de la sección 19: **conversación guiada con la agrupación de mensajes y la detección de preguntas**. Requisitos RF-19 y RF-20; reglas RN-09, RN-12 a RN-14 y RN-16 a RN-20; sección 7.3. Diseño, revisión y decisiones del usuario en `docs/plan-fase-3.md` (sección "Diseño final").
+Rama `fase-3-chat`. Alcance de la sección 19: **conversación guiada con la agrupación de mensajes y la detección de preguntas**. Requisitos RF-19 y RF-20; reglas RN-09, RN-12 a RN-14 y RN-16 a RN-20; sección 7.3. Diseño, revisión y decisiones del usuario en `docs/proyecto/plan-fase-3.md` (sección "Diseño final").
 
 ### 5.1 Commits
 
@@ -272,7 +272,7 @@ Frontend (`frontend/src/`):
 - **Cierre:** tarjeta "Tus respuestas" con el resumen, "Guardamos todo. Muy pronto verás aquí la propuesta de tu video." y "Crear otro video".
 - **API:** `api/chat.ts`. `negocio/LayoutNegocio`: en el celular la barra de navegación queda al pie (antes aparecía arriba por el desenfoque de la cabecera).
 
-Base de datos: migración `V4__chat.sql` con `conversacion`, `mensaje_chat` y `producto.en_catalogo` (detalle y contrato de `respuestas` en `docs/modelo-de-datos.md`, secciones 3.7, 3.9 y 3.10).
+Base de datos: migración `V4__chat.sql` con `conversacion`, `mensaje_chat` y `producto.en_catalogo` (detalle y contrato de `respuestas` en `docs/proyecto/modelo-de-datos.md`, secciones 3.7, 3.9 y 3.10).
 
 ### 5.3 Casos de verificación de la fase 3
 
@@ -293,7 +293,7 @@ Pruebas adicionales:
 
 ### 5.4 Decisiones tomadas en la fase
 
-Del diseño revisado y del usuario (detalle en `docs/plan-fase-3.md`):
+Del diseño revisado y del usuario (detalle en `docs/proyecto/plan-fase-3.md`):
 
 - **Sin fechas especiales ni temporadas en el flujo del chat.** No es prioridad para el MVP: no hay botón "Fecha especial" ni paso de fecha, el carrusel se ordena solo por fecha de creación y no hay saludo de temporada. **V13 queda fuera del MVP** y pasa a trabajo futuro junto con el calendario de fechas especiales (RF-31). Las etiquetas de temporada del catálogo (fase 2) se conservan, pero el chat no las usa.
 - **Producto subido desde el chat:** temporada "Todo el año" (`TODO_EL_ANIO`), editable después en el catálogo si se guardó.
@@ -311,7 +311,7 @@ Del diseño revisado y del usuario (detalle en `docs/plan-fase-3.md`):
 
 ## 6. Fase 4 Guion (completa)
 
-Rama `fase-4-guion`. Alcance de la sección 19: **fábrica de proveedores, adaptador Gemini, validador y guion de respaldo**, más el storyboard (RF-21, RF-22). Reglas RN-21 a RN-25, RN-32, RN-54 y RN-55. Diseño, revisión (anexo) y decisiones del usuario en `docs/plan-fase-4.md`; lo que cambió al programar está en su sección "Estado".
+Rama `fase-4-guion`. Alcance de la sección 19: **fábrica de proveedores, adaptador Gemini, validador y guion de respaldo**, más el storyboard (RF-21, RF-22). Reglas RN-21 a RN-25, RN-32, RN-54 y RN-55. Diseño, revisión (anexo) y decisiones del usuario en `docs/proyecto/plan-fase-4.md`; lo que cambió al programar está en su sección "Estado".
 
 ### 6.1 Commits
 
@@ -351,7 +351,7 @@ Frontend (`frontend/src/`):
 
 Configuración: `GEMINI_API_KEY` en `.env.example` (vacía: el storyboard usa el guion de respaldo). `application.yml` suma `autoreel.secretos`, `autoreel.ia.gemini` (URL, conexión 5 s, lectura 30 s) y `autoreel.tareas` (`activas`, `guiones-cada: 3s`). El perfil `test` deja la clave vacía, apunta Gemini a una dirección sin servidor con tiempos de 500 ms y apaga las tareas.
 
-Base de datos: migración `V5__videos_y_costos.sql` con `video`, `plano` y `registro_costo` (detalle en `docs/modelo-de-datos.md`).
+Base de datos: migración `V5__videos_y_costos.sql` con `video`, `plano` y `registro_costo` (detalle en `docs/proyecto/modelo-de-datos.md`).
 
 ### 6.3 Casos de verificación de la fase 4
 
@@ -369,7 +369,7 @@ Pruebas adicionales (193 en total en el backend):
 
 ### 6.4 Decisiones tomadas en la fase
 
-Del diseño revisado y del usuario (detalle en `docs/plan-fase-4.md`):
+Del diseño revisado y del usuario (detalle en `docs/proyecto/plan-fase-4.md`):
 
 - **Sin clave de Gemini todavía:** el adaptador se prueba contra un servidor simulado; sin `GEMINI_API_KEY`, el storyboard usa el guion de respaldo, sin llamar ni cobrar.
 - **Un solo procesador programado** con reclamo en la base de datos, en lugar de `@Async`; las llamadas a la IA van fuera de toda transacción.
@@ -392,7 +392,7 @@ Del diseño revisado y del usuario (detalle en `docs/plan-fase-4.md`):
 
 ## 7. Fase 5 Generación (completa)
 
-Rama `fase-5-generacion`. Alcance de la sección 19: **adaptador de video, procesador de tareas, composición con FFmpeg, plan de respaldo y revisión**, más la descarga (RF-25) y el historial (RF-26). Requisitos RF-22 a RF-26; reglas RN-26 a RN-32 y RN-54 a RN-57. Diseño, revisión (anexo) y decisiones del usuario en `docs/plan-fase-5.md`; lo que cambió al programar está en su sección "Estado".
+Rama `fase-5-generacion`. Alcance de la sección 19: **adaptador de video, procesador de tareas, composición con FFmpeg, plan de respaldo y revisión**, más la descarga (RF-25) y el historial (RF-26). Requisitos RF-22 a RF-26; reglas RN-26 a RN-32 y RN-54 a RN-57. Diseño, revisión (anexo) y decisiones del usuario en `docs/proyecto/plan-fase-5.md`; lo que cambió al programar está en su sección "Estado".
 
 ### 7.1 Commits
 
@@ -430,7 +430,7 @@ Frontend (`frontend/src/`):
 
 Configuración: `.env.example` suma `VEO_CREDENCIAL_ARCHIVO` (vacía: todos los planos usan el acercamiento de FFmpeg) y `FFMPEG_PATH`; `.gitignore` ignora `/credenciales/` y `*service-account*.json`. `application.yml` suma `autoreel.secretos-en-archivo."[autoreel/veo]"`, `autoreel.ia.veo` (URL con `{region}`, URL del token y tiempos), `autoreel.ffmpeg` (`ruta`, `tiempo-maximo: 2m`, `hilos: 2`), `autoreel.tareas.clips-cada` y `composicion-cada` (10 s) y un pool de 3 hilos para las tareas programadas. Al arrancar se registra la versión de FFmpeg. El perfil `test` deja la credencial vacía y apunta Veo a una dirección sin servidor. CI: el job del backend pasa a `ubuntu-24.04` e instala FFmpeg con apt.
 
-Base de datos: migración `V6__generacion.sql` con `pista_musical`, `consumo_diario`, columnas nuevas de `video` (consumo, regeneraciones, intentos de composición, reclamo, inicio de la generación, MP4 final, aviso de revisión, pista) y de `plano` (estado, intentos, respaldo y su motivo, tarea del proveedor, envío, clip, regeneración en curso), y los datos del modelo Veo (`nombre_secreto = 'autoreel/veo'` y `parametros`: región `us-central1`, clips de 4 s, 9:16, 720p, sin audio, `ajuste: crop`). Detalle en `docs/modelo-de-datos.md`.
+Base de datos: migración `V6__generacion.sql` con `pista_musical`, `consumo_diario`, columnas nuevas de `video` (consumo, regeneraciones, intentos de composición, reclamo, inicio de la generación, MP4 final, aviso de revisión, pista) y de `plano` (estado, intentos, respaldo y su motivo, tarea del proveedor, envío, clip, regeneración en curso), y los datos del modelo Veo (`nombre_secreto = 'autoreel/veo'` y `parametros`: región `us-central1`, clips de 4 s, 9:16, 720p, sin audio, `ajuste: crop`). Detalle en `docs/proyecto/modelo-de-datos.md`.
 
 ### 7.3 Casos de verificación de la fase 5
 
@@ -453,7 +453,7 @@ Pruebas adicionales (217 en total en el backend):
 
 ### 7.4 Decisiones tomadas en la fase
 
-Del diseño revisado y del usuario (detalle en `docs/plan-fase-5.md`):
+Del diseño revisado y del usuario (detalle en `docs/proyecto/plan-fase-5.md`):
 
 - **Veo 3.1 en Google Cloud (Vertex AI)**, no en la API de Gemini: Google cerró los Veo 3.1 *preview* de la API de Gemini el 22/10/2026. Vertex no acepta clave de API para Veo: usa una **cuenta de servicio** (JSON) leída del archivo de `VEO_CREDENCIAL_ARCHIVO`. Veo 3.1 y Veo 3.1 Fast son GA; el plan Lite sigue con **Veo 3.1 Lite** (`veo-3.1-lite-generate-001`, en vista previa en Google Cloud), que es un dato editable.
 - **Sin credencial todavía:** el adaptador se prueba contra un servidor simulado; sin `VEO_CREDENCIAL_ARCHIVO`, todos los planos usan el acercamiento de FFmpeg y el video se entrega igual, sin llamar ni cobrar.
@@ -494,7 +494,7 @@ Las fases dejan listas las bases que las siguientes necesitan, sin crear abstrac
 | **Errores con una sola forma, `{codigo, mensaje}`**, incluidos los de seguridad. | Todas las fases devuelven errores iguales y el frontend los muestra con un solo parser (`api/cliente.ts`). |
 | **Sesión con `versionSesion` y permisos leídos de la base de datos** en cada petición. | Cualquier cambio de estado futuro (por ejemplo, suspensión tras un pago vencido decidida por el administrador, RN-45) corta la sesión al instante. |
 | **Configuración solo por variables de entorno** (`.env` en local, `.env.example` con las variables futuras comentadas por fase). | La fase 2 agregó S3 sin cambiar el mecanismo; la fase 4 agregó `GEMINI_API_KEY` (opcional), la fase 5 `VEO_CREDENCIAL_ARCHIVO` (opcional, la ruta del JSON) y `FFMPEG_PATH`, y la fase 6 agrega Meta igual. Fase 8: los valores salen de AWS Secrets Manager. |
-| **Migraciones Flyway incrementales** y `ddl-auto=validate`. | Cada fase agrega su migración sin tocar las anteriores (la fase 2 agregó `V3`; la fase 3, `V4`; la fase 4, `V5`; la fase 5, `V6`). Las entidades futuras están listadas en `docs/modelo-de-datos.md`. |
+| **Migraciones Flyway incrementales** y `ddl-auto=validate`. | Cada fase agrega su migración sin tocar las anteriores (la fase 2 agregó `V3`; la fase 3, `V4`; la fase 4, `V5`; la fase 5, `V6`). Las entidades futuras están listadas en `docs/proyecto/modelo-de-datos.md`. |
 | **CI en GitHub Actions** con Testcontainers. | Cada pull request de fase se valida igual, con la base de datos real (y desde la fase 2, SeaweedFS real en `S3AlmacenTest`; desde la fase 5, FFmpeg real en `FfmpegComponedorTest`). |
 
 ### 8.2 Lo que dejó la fase 2 para la fase 3 (y siguientes)
@@ -509,14 +509,14 @@ Las fases dejan listas las bases que las siguientes necesitan, sin crear abstrac
 | **`ProductoRepositorio.listarDeNegocio(negocioId, estado)`**, siempre filtrado por negocio (RNF-05). | En la fase 3 el carrusel usa una consulta propia, `listarParaCarrusel`, con el mismo aislamiento; `listarDeNegocio` pasó a filtrar `en_catalogo = true`. |
 | **Perfil con marca y respuestas** (`perfil_negocio`: logo, colores, estilo, foto del local, respuestas como `distintivo`, `palabrasProhibidas`, `canales`, `whatsapp`, `horario`). | Fase 4: el guion usa estilo, distintivo y palabras prohibidas; fase 5: la plantilla usa logo, colores y foto del local en el cierre, y el llamado a la acción usa canales, WhatsApp y horario. |
 | **`AlmacenDeArchivos` + `ServicioDeArchivos`** (subida directa, verificación, copia a la clave definitiva, URLs de lectura). | Usado en la fase 3: "Subir uno nuevo hoy" usa el mismo flujo (`SubidorDeImagen`, clave temporal y `ServicioCatalogo.crearDesdeChat`). Fase 5: guardar clips y el video final y leer las fotos para componer. Fase 8: bucket de S3 con la regla de expiración de `subidas/`. |
-| **`PaqueteNicho` mínimo** (`estilos`, `preguntasOnboarding`, `temporadas`) con el contenido en JSON. | Cada fase le agrega lo suyo: guion del chat (fase 3, `chat.json` y `guionDelChat()`), plantilla, movimientos y vocabulario (fases 4 y 5), música (fase 5). Guía en `docs/guias/nuevo-nicho.md`. |
+| **`PaqueteNicho` mínimo** (`estilos`, `preguntasOnboarding`, `temporadas`) con el contenido en JSON. | Cada fase le agrega lo suyo: guion del chat (fase 3, `chat.json` y `guionDelChat()`), plantilla, movimientos y vocabulario (fases 4 y 5), música (fase 5). Guía en `docs/proyecto/guias/nuevo-nicho.md`. |
 | **Negocio de ejemplo** con tres productos completos, uno de verano. | Fase 3: probar a mano el chat y su carrusel sin cargar datos (la demo en vivo de la sección 20 usa otro correo). |
 
 ### 8.3 Lo que dejó la fase 3 para la fase 4 (y siguientes)
 
 | Lo que deja la fase 3 | Para qué sirve después |
 |---|---|
-| **Conversación `COMPLETA` con su `respuestas`** (contrato `{tipoVideo, producto, especial, precio \| null, extra \| null}`, detallado en `docs/modelo-de-datos.md` 3.9). | Fase 4: es la entrada del guionista, junto con el perfil y la descripción del producto: el tipo de video, el producto (sus fotos y su descripción) y lo que el usuario escribió en `especial`, `precio` y `extra` (lo único que el guion puede decir además del perfil y la descripción, RN-22). |
+| **Conversación `COMPLETA` con su `respuestas`** (contrato `{tipoVideo, producto, especial, precio \| null, extra \| null}`, detallado en `docs/proyecto/modelo-de-datos.md` 3.9). | Fase 4: es la entrada del guionista, junto con el perfil y la descripción del producto: el tipo de video, el producto (sus fotos y su descripción) y lo que el usuario escribió en `especial`, `precio` y `extra` (lo único que el guion puede decir además del perfil y la descripción, RN-22). |
 | **`precio` en `null` cuando no hay precio**, nunca "no". | Fase 4: V19 ("si el usuario no escribió un precio, el guion no muestra ninguno") y RN-22 (el guion no inventa precios ni promociones) se comprueban mirando si es `null`. |
 | **`ServicioCatalogo.paraVideo(negocioId, productoId)`**: producto del negocio, `ACTIVO` y completo, esté o no en el catálogo. | Fase 4: leer el producto elegido (también los subidos solo para ese video) y sus tres `foto_producto`; fase 5: leer las fotos para generar los clips. |
 | **`ConversacionVista` con `estado` y `resumen`**, y la tarjeta "Tus respuestas" en `PaginaChat`. | Fase 4: reemplazar la tarjeta final por el storyboard (paso 6 de la sección 7.3, "y se muestra el storyboard"). |
@@ -582,11 +582,15 @@ Todo lo de esta tabla se usó en la fase 5 (ver 7.2), salvo lo que se indica par
 >   - Migración `V9`.
 >   - 244 pruebas del backend.
 >
-> **Falta:** probar con 2 o 3 videos reales de Gemini Omni Flash que los arcos de cámara no deformen el producto, y tener activa la facturación de Google AI Studio, porque sin Gemini ya no hay propuesta.
+> *Superado el 2026-11-25:* desde `V11` (ADR 0022) los clips se hacen con Veo en Google Cloud, y los videos de la demostración se probaron con Veo 3.1 Fast (ADR 0025).
+>
+> **Falta (2026-11-12):** probar con 2 o 3 videos reales de Gemini Omni Flash que los arcos de cámara no deformen el producto, y tener activa la facturación de Google AI Studio, porque sin Gemini ya no hay propuesta.
 
 Al terminar la fase 5, el usuario decidió **parar antes de crear la conexión con Meta**: con las fases 1 a 5 el MVP ya cumple su objetivo (crear, revisar y descargar el video), y la publicación en Instagram y el resto quedan para después. La rama `fase-6-publicacion` se creó y se borró sin cambios; `main` tiene todo lo terminado.
 
 ### 9.1 Fase 6 Publicación (pendiente)
+
+> *Cambio del 2026-11-25 (ADR 0026):* la publicación en Instagram quedó **fuera del MVP**. Lo que sigue queda como base para retomarla después.
 
 Rama `fase-6-publicacion`. Casos a verificar: **V28, V29, V30 y V31**. Requisitos RF-27 a RF-29 y reglas RN-33 a RN-38 (secciones 5.5, 10.6 y 11.3 de la especificación).
 
@@ -637,7 +641,9 @@ Al revisar el panel de administración en local, el usuario pidió terminar pago
 
 ### 9.3 Fases 8 y 9
 
-**Fase 8 Despliegue: en curso** (rama `fase-8-despliegue`, desde el 2026-11-25). Fabio decidió un despliegue mínimo para la demostración en vivo del 2026-11-26, con "solo los servicios de AWS que sean necesarios", encendido un par de horas (ADR 0027, guía en `docs/despliegue-aws.md`).
+**Fase 8 Despliegue: completa** (rama `fase-8-despliegue`, PR #30 integrado el 2026-11-25 y documentación en el PR #31 el 2026-11-26). *Cambio del 2026-11-28:* después de la presentación se borraron todos los recursos de AWS; el código y la guía quedan como referencia.
+
+La fase empezó el 2026-11-25. Fabio decidió un despliegue mínimo para la demostración en vivo del 2026-11-26, con "solo los servicios de AWS que sean necesarios", encendido un par de horas (ADR 0027, guía en `docs/proyecto/despliegue-aws.md`).
 
 | Pieza | Estado |
 |---|---|
@@ -645,19 +651,19 @@ Al revisar el panel de administración en local, el usuario pidió terminar pago
 | El backend sirve el frontend (`ConfiguracionFrontend`, `GET /**` público, `FiltroJwtCookie` solo en `/api`) | Hecha, con `FrontendIntegracionTest` |
 | Secretos en Secrets Manager: `SecretosDeAws` (IA, lectura y escritura desde el panel) y `SecretosDeArranque` (`autoreel/app`) | Hechos, con `SecretosDeAwsTest` y `SecretosDeArranqueTest` |
 | Perfil `aws` (`application-aws.yml`) y scripts de `deploy/` (`preparar-servidor.sh`, `docker-compose.yml`, `autoreel.env.example`, `publicar.sh`) | Hechos |
-| Recursos de AWS en `us-east-1`: ALB con ACM, EC2 `t3.medium`, RDS `db.t4g.micro`, S3, Secrets Manager, IAM y grupos de seguridad; DNS en Namecheap | Pendiente: se crean con la AWS CLI y sus comandos se agregan a `docs/despliegue-aws.md`, sección 7 |
-| Guion de demostración (sección 20) en `https://autoreel.sapps.lat` | Pendiente |
-| Pull request a `main` después de `mvnw verify`, `npm run lint` y `npm run build` | Pendiente |
+| Recursos de AWS en `us-east-1`: ALB con ACM, EC2 `t3.medium`, RDS `db.t4g.micro`, S3, Secrets Manager, IAM y grupos de seguridad; DNS en Namecheap | Hechos el 2026-11-25 con la AWS CLI (comandos en `docs/proyecto/despliegue-aws.md`, sección 7). **Borrados el 2026-11-28** |
+| Guion de demostración (sección 20) en `https://autoreel.sapps.lat` | Hecho: demostración en vivo del 2026-11-26 |
+| Pull request a `main` después de `mvnw verify`, `npm run lint` y `npm run build` | Hecho: PR #30 (código) y PR #31 (documentación) |
 
 Fuera de la fase 8 por decisión de Fabio: CloudFront, ECR, NAT, CloudWatch Logs y varias instancias.
 
 | Fase | Qué falta | Notas |
 |---|---|---|
-| **9 Opcional** | Detección de rostros con Rekognition (RN-15). | — |
+| **9 Opcional** | Detección de rostros con Rekognition (RN-15). | No se hizo: queda como trabajo futuro. |
 
 ### 9.4 Pendientes que no son de una fase
 
-- **Credenciales de IA reales:** desde el 2026-11-05 (ADR 0017, rama `proveedores-google`) basta **una clave de Google AI Studio** (`GEMINI_API_KEY`) para el guion (Gemini) y los clips (Gemini Omni Flash), en un proyecto con facturación activa. La alternativa de Google Cloud (Gemini y Veo con la cuenta de servicio, `GOOGLE_CLOUD_CREDENCIAL_ARCHIVO`) queda lista e inactiva. Sin credenciales no se pueden crear videos: desde el 2026-11-06 no hay clips sin IA (ADR 0020) y, desde el 2026-11-12, tampoco guion sin IA (ADR 0021). La propuesta se reintenta durante 5 minutos y luego queda en error, y el negocio la puede reintentar sin gastar su video del día. Las claves también se pueden pegar en el panel (ADR 0018).
+- **Credenciales de IA reales:** *Cambio del 2026-11-25 (ADR 0022, migración `V11`):* hacen falta **dos credenciales de Google**: la clave de Google AI Studio (`GEMINI_API_KEY`) para el guion con Gemini, y la de Google Cloud para los clips con Veo 3.1 Lite (el JSON de una cuenta de servicio en `GOOGLE_CLOUD_CREDENCIAL_ARCHIVO`, o una clave de API de Google Cloud pegada en Ajustes con el parámetro `proyecto` en el modelo). Lo que sigue es el estado anterior: desde el 2026-11-05 (ADR 0017, rama `proveedores-google`) bastaba **una clave de Google AI Studio** (`GEMINI_API_KEY`) para el guion (Gemini) y los clips (Gemini Omni Flash), en un proyecto con facturación activa. La alternativa de Google Cloud (Gemini y Veo con la cuenta de servicio, `GOOGLE_CLOUD_CREDENCIAL_ARCHIVO`) quedaba lista e inactiva. Sin credenciales no se pueden crear videos: desde el 2026-11-06 no hay clips sin IA (ADR 0020) y, desde el 2026-11-12, tampoco guion sin IA (ADR 0021). La propuesta se reintenta durante 5 minutos y luego queda en error, y el negocio la puede reintentar sin gastar su video del día. Las claves también se pueden pegar en el panel (ADR 0018).
 - **Revisar después (encontrado al documentar, 2026-11-06):**
   - Editar un modelo activo cambia también lo que usan los videos en proceso, porque guardan su id: conviene crear un modelo nuevo en lugar de editar uno en uso.
   - "Probar conexión" de Veo solo verifica la cuenta de servicio, no el identificador ni la región del modelo.

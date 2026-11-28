@@ -1,8 +1,10 @@
 # ADR 0027: Despliegue mínimo en AWS para la demostración
 
-- **Estado:** Aceptada
+- **Estado:** Aceptada; recursos de AWS borrados el 2026-11-28, después de la presentación
 - **Fecha:** 2026-11-25
 - **Modifica:** la sección 11.4 de la especificación (sin CloudFront ni S3 para el frontend) y, en el despliegue, el ADR 0001 (el backend sirve el frontend). Concreta el ADR 0005 y el ADR 0018 en AWS (Secrets Manager).
+
+> *Cambio del 2026-11-28:* el despliegue cumplió su objetivo: AutoReel corrió en `https://autoreel.sapps.lat` para la demostración del 2026-11-26. Después de la presentación, el 2026-11-28, **se borraron todos los recursos de AWS** de la cuenta para no generar costos; la dirección ya no responde. El código del despliegue (imagen Docker, perfil `aws`, `SecretosDeAws`, `SecretosDeArranque`, `ConfiguracionFrontend` y `deploy/`) se conserva, y `docs/proyecto/despliegue-aws.md` queda como referencia para volver a desplegar con recursos nuevos. Lo que sigue describe la decisión tal como se tomó.
 
 ## Contexto
 
@@ -35,7 +37,7 @@ Decisiones de Fabio del 2026-11-25:
 7. **Un rol IAM de instancia** con permisos de objetos y `ListBucket` en el bucket, solo lectura (`GetSecretValue`) sobre `autoreel/app`, y `GetSecretValue`, `PutSecretValue`, `CreateSecret` y `DeleteSecret` solo sobre `autoreel/gemini*` y `autoreel/google-cloud*`, para que el panel no pueda reemplazar `autoreel/app`. Sin claves `AWS_*`.
 8. **Perfil de Spring `aws`** (`application-aws.yml`): pool de 8 conexiones y encabezados del balanceador. Las variables no secretas van en `/opt/autoreel/autoreel.env`.
 9. **Publicación sin registro de imágenes:** `deploy/publicar.sh` construye la imagen en la PC (`backend/Dockerfile`, tres etapas: Node, JDK y Debian trixie con OpenJDK 21 y FFmpeg 7.1), la copia con `scp` y la levanta con `docker compose`. La versión anterior queda como `autoreel-backend:anterior` para volver atrás.
-10. **Los recursos se crean con la AWS CLI** desde la PC de Fabio. Los comandos se documentan en `docs/despliegue-aws.md`, sección 7.
+10. **Los recursos se crean con la AWS CLI** desde la PC de Fabio. Los comandos se documentan en `docs/proyecto/despliegue-aws.md`, sección 7.
 
 **Sin** CloudFront, ECR, NAT, Caddy, Elastic Beanstalk, Route 53 ni CloudWatch Logs. Los registros quedan en Docker, en la instancia.
 
@@ -54,7 +56,7 @@ Decisiones de Fabio del 2026-11-25:
 - **Costo:** unos US$ 0,10 por hora (ALB, EC2, RDS e IPv4 públicas); un par de horas cuesta menos de US$ 1. Detener la EC2 y la RDS no deja el costo en cero: siguen sus discos, y el balanceador y sus IPv4 cobran hasta borrarlos. RDS detenida vuelve a iniciar sola a los 7 días.
 - **Un solo origen sin CloudFront:** el frontend y la API comparten `https://autoreel.sapps.lat`. El backend sirve el frontend con caché larga para `/assets/**` y sin caché para lo demás.
 - **Un despliegue corta el servicio un momento:** con una instancia, el balanceador responde 502 o 503 mientras arranca el contenedor nuevo.
-- **Una sola instancia:** las tareas programadas no necesitan coordinarse. Escalar a varias exige revisar la tarea diaria de pagos y el reclamo de los clips de Omni (`docs/despliegue-aws.md`, sección 3.5).
+- **Una sola instancia:** las tareas programadas no necesitan coordinarse. Escalar a varias exige revisar la tarea diaria de pagos y el reclamo de los clips de Omni (`docs/proyecto/despliegue-aws.md`, sección 3.5).
 - **Sin CloudWatch Logs:** los registros viven en la instancia y se pierden al terminarla.
 - **El contenedor necesita IMDS con límite de saltos 2** para obtener las credenciales del rol.
 - **El rol solo escribe `autoreel/gemini*` y `autoreel/google-cloud*`:** el panel no puede reemplazar `autoreel/app`, y un modelo de IA con otro nombre de secreto exige ampliar la política.

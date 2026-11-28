@@ -12,7 +12,7 @@ En la fase 4, al terminar el chat del video del día se crea el `Video` y la IA 
 - **Un video no se puede procesar dos veces.** Cada respuesta del modelo se cobra (RN-32, `registro_costo`), y crear los planos dos veces rompe el índice único `plano (video_id, orden)`.
 - **El ADR 0004** ya decidió que las tareas en segundo plano van en la base de datos con un `@Scheduled`, no en memoria. En la fase 1 no existían todavía `@EnableScheduling` ni `@EnableAsync`.
 
-El primer diseño de la fase 4 (`docs/plan-fase-4.md`, §4) proponía dos mecanismos: un evento después del commit que lanzaba la generación con `@Async`, y una tarea programada que reintentaba los videos que llevaban más de 2 minutos en `GUION_PENDIENTE`. La revisión del diseño encontró que los dos podían tomar el mismo video a la vez: costo duplicado y planos repetidos. Además, un `@Async` en curso se pierde si el servidor se reinicia.
+El primer diseño de la fase 4 (`docs/proyecto/plan-fase-4.md`, §4) proponía dos mecanismos: un evento después del commit que lanzaba la generación con `@Async`, y una tarea programada que reintentaba los videos que llevaban más de 2 minutos en `GUION_PENDIENTE`. La revisión del diseño encontró que los dos podían tomar el mismo video a la vez: costo duplicado y planos repetidos. Además, un `@Async` en curso se pierde si el servidor se reinicia.
 
 ## Decisión
 
